@@ -1,0 +1,26 @@
+\section{Question Designs and Training}
+\label{sec:method}
+\subsection{Five ways to ask the same table}
+\label{sec:designs}
+Every design uses fixed templates. Shared wording and answer frequencies can still support shortcuts, which we measure with entity-blind references (Section~\ref{sec:setup}, with examples in Appendix~\ref{app:examples}).
+
+\textbf{Comparison.} Two effects of the same family are shown with three options (the first is stronger, the second is stronger, no clear difference). The \emph{two-target} form fixes an entity and compares two targets, and the \emph{two-entity} form does the converse. A \emph{group} form asks in which of two disjoint groups of people (by sex, age, diabetes, obesity or smoking) one effect, estimated in each group, is stronger, and is trained and tested in a controlled experiment (Section~\ref{sec:res-group}).
+
+\textbf{Typing.} Every comparison is typed by rule as a triple $(c,o,k)$ (Appendix Table~\ref{tab:typing}). The \emph{cell type} $c$ is the pair of variable kinds an effect connects together with its measure (\ntypCellsN{} types, one per effect table). The \emph{operator} $o$ reads a row of a table (two-target form) or a column (two-entity form). The \emph{knowledge requirement} $k$ is computed from training answers alone. A directional two-target question needs only a regularity about targets when the target rule (Section~\ref{sec:setup}) answers it, and the specific pair of entity and target otherwise (\ntypUkbRowPairPct\% in UK Biobank, \ntypMimRowPairPct\% in MIMIC-IV). Transfer between types is measured in Table~\ref{tab:transfer}.
+
+\textbf{Single effect.} It asks whether one measurement rises, falls or does not clearly change or, for disease-course effects, for the size band of the rate ratio.
+\textbf{Number.} The model states the estimate. The score is graded, with $1$ for an exact answer, falling linearly to $0$ at a family tolerance $\delta_f$ set to twice the mean absolute error of always answering the family median, so that this trivial answer scores about $0.5$. Ratios are scored on the log scale.
+\textbf{List.} Of ten targets shown, the three with the largest absolute effects are requested, scored by their summed true effect over that of the best three.
+
+\textbf{Multi-fact.} Several findings about an unnamed condition are shown with candidates, exactly one of which fits all. This tests the combining of facts and is not in the main training mix (Appendix~\ref{sec:res-match}).
+Two numeric answers also give a \emph{derived comparison}, which tests ordering without showing a comparison.
+
+\subsection{Evidence post-training}
+\label{sec:ept}
+All designs are mixed in one training set (\ncountTrainAlldN{} questions on training entities, of which \ncountTrainAlldComparisonN{} are comparisons from both cohorts, \ncountTrainAlldNumberN{} numbers, \ncountTrainAlldSingleEffectN{} single-effect questions and \ncountTrainAlldListN{} lists).
+The supervised stage is standard supervised fine-tuning of low-rank adapters \citep{hu2022lora} with cross-entropy on answer tokens only. The method is specific in its training signal, not in its loss.
+Controlled experiments that vary one property use a fixed budget of \ncountVarietyN{} questions and 300 steps.
+
+\paragraph{RL as an add-on.}
+RL starts from the supervised model and uses GRPO \citep{shao2024deepseekmath} with the graded score of Section~\ref{sec:designs} as reward, so that every sampled number is rewarded by its distance from the estimate, and an error within one standard error of the estimate costs nothing.
+We compare RL with a \emph{matched supervised control} from the same start, questions and steps, reporting RL minus this control (Appendix~\ref{app:training}).

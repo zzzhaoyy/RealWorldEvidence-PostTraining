@@ -1,0 +1,6 @@
+\section*{Ethical Considerations}
+Individual-level records were analysed only inside access-controlled computing environments. The question generator and the models receive aggregates that passed fixed release checks (typed outputs and minimum cell sizes enforced in code).
+A model trained on aggregate-derived questions can restate cohort-level estimates. This is the purpose of the method, and it is not accompanied by a formal privacy guarantee.
+Individual-level data were accessed under the data providers' approved access applications and data use agreements (identifiers withheld for review).
+\textbf{Reproducibility.} The FinnGen test sets are built from public aggregate results and can be rebuilt without any data application, and MIMIC-IV is open to credentialed researchers. We release the question generators, the label controls, the scoring code and the FinnGen questions with their answers, so their question generation and scoring can be reproduced from accessible inputs. Reproducing trained-model results additionally requires the corresponding data access and permission to release or retrain the adapters, and these permissions remain to be confirmed.
+The models answer from memory and can be confidently wrong. Their outputs are hypotheses about what a cohort shows and are not clinical advice.

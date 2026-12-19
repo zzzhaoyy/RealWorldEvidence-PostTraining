@@ -1,0 +1,8 @@
+\begin{abstract}
+Decisions in drug discovery, trial design and diagnosis are made for particular groups of people, and what holds in a group is recorded in patient cohorts, not in text.
+Language models answer from priors. Asked in which of two groups of people an effect is stronger, open models pick the group at higher baseline risk, where UK Biobank puts the stronger effect only \nrvEmHighRiskShare\% of the time, and Claude Sonnet~5.5 names a group on \nmotCtxNamesGroupSonnet\% of the questions where the cohort shows no clear difference.
+We test whether this evidence can be trained into a model. \emph{Evidence post-training} turns effects estimated in UK Biobank, MIMIC-IV and All of Us, released only as aggregates, into questions whose answers are replicated in held-out data, with test entities withheld.
+On group questions about unseen entities a 7B model rises from \nrvEmBaseSevenThree{} to \nrvEmEmThree\% (Sonnet \nmotCtxAccSonnet). On comparisons between unseen entities it rises from \nfcBaseSevenUkbX{} to \nfcSftSevenUkbX{} (chance 50), and in All of Us from \naouBasePick{} to \naouAouPick{} on diseases and drugs never trained on (best entity-blind rule \naouRefPickBest).
+Answers permuted across entities teach the group questions equally well, so the model learns how effects vary across groups in a cohort, not what is particular to an unseen entity. A wrong belief about one entity is corrected only by evidence about that entity (\nrvXvTwoPwInRef{} to \nrvXvTwoPwInTrue, \nrvXvTwoPwInMatched{} with permuted answers).
+Accuracy rises with family coverage and, with diminishing returns, with question count.
+\end{abstract}

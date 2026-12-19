@@ -1,0 +1,19 @@
+\section{Experimental Setup}
+\label{sec:setup}
+\paragraph{Models.}
+Qwen2.5-7B-Instruct is the main model. Qwen2.5-14B-Instruct \citep{qwen25} and Qwen3-14B \citep{qwen3}, with thinking disabled, test the dependence on the backbone (Appendix~\ref{app:training}).
+
+\paragraph{Forced choice and references.}
+The share of questions whose answer is ``no clear difference'' ranges from \nnoneShareCtoDW\% (\efam{c2d}) to \nnoneShareMax\% across families, so three-option accuracy rewards a model for abstaining in some families and for never abstaining in others.
+Our main metric for comparisons is therefore \emph{forced choice}. On questions whose answer is directional, the choice is the named option whose letter has the higher next-token probability, with the ``no clear difference'' letter set aside and options in their original order (Appendix Table~\ref{tab:ladder}). Chance is 50. When two targets are compared for one entity, a question can also be answered without the entity, so we report a \emph{target rule} as reference, which picks the target whose effect is typically larger over the training entities (median absolute effect).
+A second metric, \emph{pair-balanced accuracy} (Section~\ref{sec:res-sft}), gives 50 to a fixed semantic choice within each group, assuming invariance to option position. Three-option accuracy and the abstention rate are reported separately (Appendix Table~\ref{tab:three}).
+Other designs are scored against entity-blind references, namely the commonest answer of training entities for the same target (single-effect questions) and the target's typical value over training entities (numbers, lists, derived comparisons).
+
+\paragraph{All of Us references.}
+A choice is the option text with the highest log-probability, summed over two option orders.
+Test groups never occur in training, but the same comparison is asked there for other groups, so the references are three entity-blind rules (each option's win rate in its family, and two rules that copy the answers of the 25 most similar training questions, Appendix~\ref{app:aou}).
+
+\paragraph{Test sets and intervals.}
+UK Biobank test comparisons number \ncountUkbWN{} with two targets (\ncountUkbWDirN{} directional) and \ncountUkbXN{} with two entities (\ncountUkbXDirN{} directional). MIMIC-IV has \ncountMimWN{} and \ncountMimXN.
+There are \neffN{} single-effect, \nnumN{} number, \nlistN{} list and \nmatchN{} multi-fact test questions.
+Intervals are 95\% bootstrap intervals over related-entity clusters, and model differences are paired. Intervals for seed means are conditional on the fitted models and do not include training-seed uncertainty.

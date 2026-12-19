@@ -1,0 +1,940 @@
+\section{Example Questions}
+\label{app:examples}
+The examples below are test questions chosen for their clinical interest, one that the all-designs model answers correctly after training and one that it still answers incorrectly, for each design. The line in bold states the clinical question each bears on. They illustrate the designs and are not a sample, and Table~\ref{tab:transitions} counts every test question. The example of Figure~\ref{fig:overview} was chosen in the same way among the \naouExamplePoolN{} All of Us early-sign test questions that the untrained model misses and the trained one answers. Target names are the variable names of the effect table. Each question opens with the domain of its family, which is Disease course (\efam{c2d}), Disease profile (\efam{c2b}), Risk factors (\efam{b2c}), Drug response (\efam{r2b}) or Target genetics (\efam{g2b}, \efam{g2d}, \efam{g2c}). Cohort profile marks multi-fact questions.
+The three questions of Figure~\ref{fig:motivation} are UK Biobank test questions that ask in which of two groups of people an effect is stronger (Section~\ref{sec:res-group}). The purple heads name what each question's family is used for, by a fixed map from the family. A variant in a drug-target gene or a drug class against a disease or a measurement is drug discovery, the rate of a later diagnosis after a condition is trial design, and a baseline measurement against a later diagnosis is diagnosis. A question enters the pool of its use when all three untrained open models answer it wrongly and both post-trained runs of Section~\ref{sec:res-group} answer it correctly, which leaves \nmotPoolDrug, \nmotPoolTrial{} and \nmotPoolDiag{} questions. One question per use was then chosen by hand for its clinical interest, and the answers of the two frontier models were not used in the choice.
+The figure condenses the question texts. Tags give the position-free answer of the open models and the answer of the frontier models in the asked order, which is the same with the two groups swapped. The estimates are pooled over the two held-out regions of each cohort. Per-allele odds ratios of a heart attack for LPA rs10455872 are \nmotUkbLpaA{} with and \nmotUkbLpaB{} without diabetes. Rate ratios of major cardiovascular events with angina are \nmotUkbMaceA{} below the age of 60 and \nmotUkbMaceB{} from 60 (All of Us \nmotAouMaceA{} and \nmotAouMaceB). Hazard ratios of coronary heart disease per SD of HDL cholesterol are \nmotUkbHdlA{} with and \nmotUkbHdlB{} without obesity (All of Us \nmotAouHdlA{} and \nmotAouHdlB). ``No clear difference'' follows the answer key of Section~\ref{sec:setting}, so two effects may differ by less than the margin. The All of Us contrasts were looked up after the questions were fixed, and its export has no estimate of the first by group. The bottom row gives three-option accuracy on all \nmotCtxN{} test questions of this kind (\nmotCtxAccSeven, \nmotCtxAccFourteen{} and \nmotCtxAccQthree\% for Qwen2.5-7B, Qwen2.5-14B and Qwen3-14B, \nmotCtxAccSonnet{} and \nmotCtxAccHaiku\% for Claude Sonnet~5.5 and Haiku~5.5), and the tick is the share of questions whose answer is ``no clear difference''.
+Table~\ref{tab:transitions} counts, for every test question, whether the untrained and the trained model were right.
+Figure~\ref{fig:examples} shows four further test comparisons, one per family and each drawn by a fixed random seed from the questions the untrained model answers wrongly and the all-designs model correctly, together with the numbers the two models give when asked for each quantity directly.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pt2_examples.pdf}
+\caption{Four test comparisons on unseen entities. For each quantity the black tick is the cohort estimate, the hollow dot the number given by the untrained model and the blue dot the number given by the all-designs model. The marks give the letter answer before and after training, and the option in green is the gold answer. Before post-training the numbers are mostly a default that is often the same for both quantities. Afterwards they move towards the cohort estimates and fall in the right order, but most remain closer to no effect than the estimates. The estimates are associations in an observational cohort, not causal effects. The clinical readings follow from the top left. With type~2 diabetes the rate of heart failure rises more than that of coronary disease. Triglycerides are higher with reflux disease, a correlate of obesity, than after a heart attack, where lipids are usually treated. Low LDL cholesterol predicts diabetic eye disease more strongly than blood pressure does, most plausibly as a marker of longer-treated diabetes. LDL cholesterol falls after a first nitrate prescription, most plausibly because statins are started with the diagnosis of angina.}
+\label{fig:examples}
+\end{figure*}
+
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Design & $n$ & W$\to$R & R$\to$R & R$\to$W & W$\to$W \\
+\midrule
+\input{generated/transitions}
+\end{tabular}
+\caption{Untrained against all-designs model on every test question (W wrong, R right). Comparisons are counted with three options. A number counts as right at a graded score of at least 0.5 and a list at 0.8.}
+\label{tab:transitions}
+\end{table}
+
+\input{generated/examples}
+
+\section{Training Details}
+\label{app:training}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pt2_pipeline.pdf}
+\caption{The UK Biobank pipeline in detail. Individual-level records are used once, to estimate an effect table in three disjoint regions of the cohort. An answer is kept only when the two held-out regions agree. Entities are split before questions are written. The table is asked in five question designs and taught by evidence post-training, with RL tested as an add-on, and evaluation is closed-book.}
+\label{fig:pipeline}
+\end{figure*}
+Supervised models are trained with LoRA adapters of rank 32 ($\alpha = 64$) in bf16 on a single 80\,GB GPU, batch size 32, learning rate $10^{-4}$ with a cosine schedule and 20 warm-up steps, and the loss restricted to answer tokens.
+The all-designs model is trained for two epochs (946 steps).
+The controlled experiments of Section~\ref{sec:res-variety} use 300 steps for every training set.
+The main forced-choice comparison score uses the original option order. Unless stated otherwise, the downstream suite's three-option comparison answer sums letter log-probabilities across the original order and the order with the two named options exchanged, after mapping both to the same named answers. The no-difference option stays third. Table~\ref{tab:ladder} also uses this aggregation for directional scores. Other question designs retain their stated option sets, and the AoU scoring rule is given in Section~\ref{sec:setup}.
+Numbers and lists are generated greedily.
+
+\paragraph{Resampling.}
+Intervals resample related-entity clusters with replacement, with 3,000 draws for the main forced-choice scores, 2,000 for pair-balanced and exposure analyses, and 4,000 for numeric RL comparisons. A question receives the product of the multiplicities of its distinct clusters, and two entities in the same cluster contribute that multiplicity once. Pair-balanced group weights are recomputed in each draw, and a draw with no scorable mixed group is omitted. Differences use the same draws for both models. Seed-mean intervals condition on the fitted models, without resampling training seeds. The exposure diagnostic uses the same cluster scheme, and AoU in-bank intervals resample question groups. Reported intervals are pointwise, without adjustment for the many diagnostic comparisons.
+\input{generated/compute}
+\paragraph{Compute.}
+Training is cheap next to building the answer key. The main 7B model takes \ncmpMainMin{} minutes on one A100, a variety run of 1,800 questions \ncmpVarietyMin, and 50 RL steps from the all-designs model \ncmpRlMin{} (Table~\ref{tab:compute}).
+
+\paragraph{Reinforcement learning.}
+GRPO with eight sampled answers per question, 32 questions per step and a KL coefficient of 0.04, on \ncountNumRlN{} number questions of the training entities (\ncountNumPreciseN{} with precise and \ncountNumImpreciseN{} with imprecise estimates).
+The reward is the graded number score, with $-0.5$ for an unparsable answer. An error within one standard error of the cell's estimate is not penalised, and this one rule holds for every cell.
+The supervised adapter is merged into the weights and RL trains a new adapter of rank 32 on top, without dropout, for 50 steps at a learning rate of $2\times10^{-5}$ that is constant after 10 warm-up steps (seeds 0 to 2).
+
+\paragraph{Numeric reward.}
+The supervised stage is the core of the method, and we also test whether RL adds to it.
+RL starts from the supervised model and uses GRPO \citep{shao2024deepseekmath}. Eight answers are sampled per question and the reward is the graded score of Section~\ref{sec:designs}, with a penalty for an unparsable answer.
+Number questions give RL something a supervised label does not. Every sampled answer receives a different reward according to its distance from the estimate, and an error within one standard error of the estimate costs nothing, whereas supervision can only imitate the point estimate.
+The \ncountNumImpreciseN{} cells whose estimate is imprecise (standard error above 0.10 on the log scale or 0.03 SD) are not reserved for RL. The number model was already trained on their point estimates.
+
+\paragraph{Matched supervised control.}
+RL is compared with a \emph{matched supervised control}. Both arms start from the same merged model and train a new adapter of the same shape, with the same learning rate, schedule, seed and number of steps, on 32 questions per step from the same question file.
+Only the objective differs. The control minimises cross-entropy on the point estimate, and RL maximises the graded reward under a KL penalty.
+We report RL minus this control, not RL minus its starting point, because otherwise additional training of any kind is credited to RL. Runs are paired by seed.
+The two arms do not cost the same. RL samples eight answers for every question, so its 50 steps from the all-designs model take \ncmpRlMin{} minutes and process \ncmpRlTokM{} million tokens, against \ncmpSupMin{} minutes and \ncmpSupTokM{} million tokens for the control.
+
+\paragraph{Reward-label control.}
+For the reward-label control the whole reward payload of a question, that is the estimate together with its standard error, is permuted across entities inside each family and target. The set of rewards available in a group is unchanged, and only the link to the entity is broken.
+
+\section{Additional Results}
+\label{app:more}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/pt2_gains.pdf}
+\caption{One model trained on all question designs, on entities withheld from training. Arrows run from the untrained to the trained model. The dark tick of each row is its own entity-blind reference (chance, the target rule of Section~\ref{sec:res-sft}, target statistics, or the typical value of the target). Numbers at right give the gain, green with \upm{} when its 95\% interval excludes zero and black when no interval was computed. The last row was not trained.}
+\label{fig:gains}
+\end{figure}
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrcccc}
+\toprule
+Training set & $n$ & All & \efam{c2d} & \efam{c2b} & \efam{b2c} \\
+\midrule
+\rf{Untrained} & \rf{0} & \rf{\ndivbase} & \rf{\ndivbaseCtoD} & \rf{\ndivbaseCtoB} & \rf{\ndivbaseBtoC} \\
+\efam{c2d} only & \ncountVarietyN & \ndivOneCD & \ndivOneCDCtoD & \ndivOneCDCtoB & \ndivOneCDBtoC \\
+\efam{c2b} only & \ncountVarietyN & \ndivOneCB & \ndivOneCBCtoD & \ndivOneCBCtoB & \ndivOneCBBtoC \\
+\efam{b2c} only & \ncountVarietyN & \ndivOneBC & \ndivOneBCCtoD & \ndivOneBCCtoB & \ndivOneBCBtoC \\
+\efam{c2d}, all & \ncountDivOneCDbigN & \ndivOneCDbig & \ndivOneCDbigCtoD & \ndivOneCDbigCtoB & \ndivOneCDbigBtoC \\
+\efam{b2c}, all & \ncountDivOneBCbigN & \ndivOneBCbig & \ndivOneBCbigCtoD & \ndivOneBCbigCtoB & \ndivOneBCbigBtoC \\
+\efam{c2d}+\efam{c2b} & \ncountVarietyN & \ndivTwoCDCB & \ndivTwoCDCBCtoD & \ndivTwoCDCBCtoB & \ndivTwoCDCBBtoC \\
+\efam{c2d}+\efam{b2c} & \ncountVarietyN & \ndivTwoCDBC & \ndivTwoCDBCCtoD & \ndivTwoCDBCCtoB & \ndivTwoCDBCBtoC \\
+\efam{c2b}+\efam{b2c} & \ncountVarietyN & \ndivTwoCBBC & \ndivTwoCBBCCtoD & \ndivTwoCBBCCtoB & \ndivTwoCBBCBtoC \\
+Three & \ncountVarietyN & \ndivThreedis & \ndivThreedisCtoD & \ndivThreedisCtoB & \ndivThreedisBtoC \\
+Seven & \ncountDivNsmallN & \ndivNsmall & \ndivNsmallCtoD & \ndivNsmallCtoB & \ndivNsmallBtoC \\
+Seven & \ncountDivNmidN & \ndivNmid & \ndivNmidCtoD & \ndivNmidCtoB & \ndivNmidBtoC \\
+\ours Seven & \ncountVarietyN & \ndivSevenall & \ndivSevenallCtoD & \ndivSevenallCtoB & \ndivSevenallBtoC \\
+Seven & \ncountDivNlargeN & \ndivNlarge & \ndivNlargeCtoD & \ndivNlargeCtoB & \ndivNlargeBtoC \\
+\bottomrule
+\end{tabular}
+\caption{Forced-choice accuracy on unseen UK Biobank entities by composition of the training set, overall and for the three largest families of test questions. The shaded row is seven families at the budget of the one- to three-family rows, and the grey row is the untrained model.}
+\label{tab:variety-full}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Design (metric) & \rf{Ref.} & Untr. & Trained & Gain \\
+\midrule
+Single effect (acc.) & \rf{\neffRefTarget} & \neffBase & \neffAlld & \best{\neffGainAlld} \\
+Number (score) & \rf{\nnumRef} & \nnumBase & \nnumAlld & \best{\nnumGainAlld} \\
+\quad \efam{c2d} & \rf{\nnumFamCtoDRef} & \nnumFamCtoDBase & \nnumFamCtoDAlld & \\
+\quad \efam{c2b} & \rf{\nnumFamCtoBRef} & \nnumFamCtoBBase & \nnumFamCtoBAlld & \\
+\quad \efam{b2c} & \rf{\nnumFamBtoCRef} & \nnumFamBtoCBase & \nnumFamBtoCAlld & \\
+\quad \efam{r2b} & \rf{\nnumFamRtoBRef} & \nnumFamRtoBBase & \nnumFamRtoBAlld & \\
+List (score) & \rf{\nlistRef} & \nlistBase & \nlistAlld & \best{\nlistGainAlld} \\
+Derived, 2 targets & \rf{\ndrvRefW} & \ndrvBaseW & \ndrvAlldW & \best{\ndrvGainAlldW} \\
+Multi-fact, direct & \rf{\nmatchChance} & \nmatchDirectBase & \nmatchDirectAlld & \best{\nmatchGainDirectAlld} \\
+\bottomrule
+\end{tabular}
+\caption{The all-designs model on the designs other than comparisons, with the entity-blind reference of each (grey, as in Figure~\ref{fig:gains}). No interval was computed for these gains, so they carry no colour.}
+\label{tab:designs-full}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrccc@{}}
+\toprule
+Test set & Exposed & $n$ & Untr. & Own & Joint \\
+\midrule
+UKB, 2 targ. & yes & \nxcoUkbWExpN & \nxcoUkbWExpBase & \nxcoUkbWExpOwn & \nxcoUkbWExpJoint \\
+ & no & \nxcoUkbWNotN & \nxcoUkbWNotBase & \nxcoUkbWNotOwn & \nxcoUkbWNotJoint \\
+UKB, 2 ent. & yes & \nxcoUkbXExpN & \nxcoUkbXExpBase & \nxcoUkbXExpOwn & \nxcoUkbXExpJoint \\
+ & no & \nxcoUkbXNotN & \nxcoUkbXNotBase & \nxcoUkbXNotOwn & \nxcoUkbXNotJoint \\
+MIMIC, 2 targ. & yes & \nxcoMimWExpN & \nxcoMimWExpBase & \nxcoMimWExpOwn & \nxcoMimWExpJoint \\
+ & no & \nxcoMimWNotN & \nxcoMimWNotBase & \nxcoMimWNotOwn & \nxcoMimWNotJoint \\
+MIMIC, 2 ent. & yes & \nxcoMimXExpN & \nxcoMimXExpBase & \nxcoMimXExpOwn & \nxcoMimXExpJoint \\
+ & no & \nxcoMimXNotN & \nxcoMimXNotBase & \nxcoMimXNotOwn & \nxcoMimXNotJoint \\
+\bottomrule
+\end{tabular}
+\caption{Forced choice by whether a test question involves a condition that is matched to a training disease of the other cohort (``exposed''). ``Own'' is trained on the test cohort's questions only and ``Joint'' on both cohorts. \nxcoUkbExposedN{} of \nxcoUkbTestCondN{} UK Biobank test conditions and \nxcoMimExposedN{} of \nxcoMimTestN{} MIMIC-IV test diseases are matched to a training entity of the other cohort.}
+\label{tab:overlap}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Candidates & 2 & 3 & 4 & 6 \\
+\midrule
+\rf{Chance} & \rf{\nmatchMTwoChance} & \rf{\nmatchMThreeChance} & \rf{\nmatchMFourChance} & \rf{\nmatchMSixChance} \\
+Direct answer & \nmatchMTwoDirect & \nmatchMThreeDirect & \nmatchMFourDirect & \nmatchMSixDirect \\
+Check, then answer & \nmatchMTwoCheck & \nmatchMThreeCheck & \nmatchMFourCheck & \nmatchMSixCheck \\
+\quad + sup. continuation & \nmatchMTwoCheckSup & \nmatchMThreeCheckSup & \nmatchMFourCheckSup & \nmatchMSixCheckSup \\
+Combine own facts & \nmatchMTwoCeiling & \nmatchMThreeCeiling & \nmatchMFourCeiling & \nmatchMSixCeiling \\
+\bottomrule
+\end{tabular}
+\caption{Multi-fact accuracy (\%) by number of candidate conditions (Figure~\ref{fig:match}).}
+\label{tab:match-full}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Counter-rule share in training & \nctrCtlShare\% & \nctrHalfShare\% & \nctrMostShare\% \\
+\midrule
+Runs & \nctrCtlRunsN & \nctrHalfRunsN & \nctrMostRunsN \\
+Rule right (\nfcRuleRightUkbWN{} questions) & \nctrCtlRuleRight & \nctrHalfRuleRight & \nctrMostRuleRight \\
+Rule wrong (\nfcRuleWrongUkbWN{} questions) & \nctrCtlRuleWrong & \nctrHalfRuleWrong & \nctrMostRuleWrong \\
+\quad lowest run & \nctrCtlRuleWrongMin & \nctrHalfRuleWrongMin & \nctrMostRuleWrongMin \\
+\quad highest run & \nctrCtlRuleWrongMax & \nctrHalfRuleWrongMax & \nctrMostRuleWrongMax \\
+\quad three-option answer & \nctrCtlThreeWrong & \nctrHalfThreeWrong & \nctrMostThreeWrong \\
+All two-target questions & \nctrCtlUkbW & \nctrHalfUkbW & \nctrMostUkbW \\
+Two-entity questions & \nctrCtlUkbX & \nctrHalfUkbX & \nctrMostUkbX \\
+Pair-balanced, two targets & \nctrCtlCell & \nctrHalfCell & \nctrMostCell \\
+\bottomrule
+\end{tabular}
+\caption{Training against the target rule (Qwen2.5-7B, UK Biobank test questions, forced choice unless stated, with \nctrBudgetN{} training questions of the seven-family composition in every column). The share is the fraction of directional two-target training questions whose answer goes against the target rule, and \nctrMostShare\% uses every such question the training entities supply. Every run with a raised share is above every control run on the questions the rule gets wrong, and the runs of the two raised shares overlap. Pair-balanced accuracy rises by \nctrCellGainHalf{} \ci{\nctrCellGainHalfLo}{\nctrCellGainHalfHi} and \nctrCellGainMost{} \ci{\nctrCellGainMostLo}{\nctrCellGainMostHi} over the control. The first step adds dependence on the entity, and the second only moves further along the trade-off between the two kinds of question.}
+\label{tab:counter}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{UK Biobank} & \multicolumn{2}{c}{MIMIC-IV} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & 2 targ. & 2 ent. & 2 targ. & 2 ent. \\
+\midrule
+\rf{Fixed semantic choice} & \rf{0} & \rf{0} & \rf{0} & \rf{0} \\
+Qwen2.5-7B & \nctpBaseUkbW & \nctpBaseUkbX & \nctpBaseMimW & \nctpBaseMimX \\
+\ours \quad post-trained, seed 0 & \best{\nctpSftUkbW} & \best{\nctpSftUkbX} & \best{\nctpSftMimW} & \best{\nctpSftMimX} \\
+\ours \quad post-trained, seed 1 & \nctpSftBUkbW & \nctpSftBUkbX & \nctpSftBMimW & \nctpSftBMimX \\
+\quad gain (seed 0) & \nctpGainUkbWSg & \nctpGainUkbXSg & \nctpGainMimWSg & \nctpGainMimXSg \\
+\quad\quad lower & \nctpGainUkbWLo & \nctpGainUkbXLo & \nctpGainMimWLo & \nctpGainMimXLo \\
+\quad\quad upper & \nctpGainUkbWHi & \nctpGainUkbXHi & \nctpGainMimWHi & \nctpGainMimXHi \\
+\quad other cohort only & \nctpOtherUkbW & \nctpOtherUkbX & \nctpOtherMimW & \nctpOtherMimX \\
+Forced choice gain & \nctpFcGainUkbWSg & \nctpFcGainUkbXSg & \nctpFcGainMimWSg & \nctpFcGainMimXSg \\
+\quad\quad lower & \nctpFcGainUkbWLo & \nctpFcGainUkbXLo & \nctpFcGainMimWLo & \nctpFcGainMimXLo \\
+\quad\quad upper & \nctpFcGainUkbWHi & \nctpFcGainUkbXHi & \nctpFcGainMimWHi & \nctpFcGainMimXHi \\
+\midrule
+Contrast pairs & \nctpPairsUkbWN & \nctpPairsUkbXN & \nctpPairsMimWN & \nctpPairsMimXN \\
+\quad won & \nctpWonUkbWN & \nctpWonUkbXN & \nctpWonMimWN & \nctpWonMimXN \\
+\quad lost & \nctpLostUkbWN & \nctpLostUkbXN & \nctpLostMimWN & \nctpLostMimXN \\
+\bottomrule
+\end{tabular}
+\caption{Contrast pairs are two directional test questions that differ only in the withheld entity (``2 targ.'') or only in the target (``2 ent.'') and have opposite verified answers. Entries are the share of pairs with both answers right (\%), on the model's actual three-option answer unless stated. A position-invariant rule choosing the same named direction across a pair is right on one question and scores 0, and a coin between the two directions scores 25. ``Other cohort only'' is a model trained on the questions of the other cohort alone (no interval computed). ``Won'' counts pairs that are not both right before training and both right after in both seeds, ``lost'' the reverse. Intervals resample entity clusters. A gain is green with \upm{} when its interval excludes zero and grey when it includes it.}
+\label{tab:contrast}
+\end{table}
+
+\begin{table*}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccccc}
+\toprule
+ & & & \multicolumn{3}{c}{UK Biobank, two targets} & MIMIC-IV & UK Biobank \\
+\cmidrule(lr){4-6}
+Training text & Loss on & Runs & 3 options & Direction & ``No diff.'' right & 3 options & Pair-balanced \\
+\midrule
+\rf{Untrained} & \rf{n/a} &  & \rf{\nladBaseUkbW} & \rf{\nladDirBaseUkbW} & \rf{\nladNoneBaseUkbW} & \rf{\nladBaseMimW} & \rf{\nladCellBaseUkbW} \\
+Evidence statements & all & \nladCptRunsN & \nladCptUkbW & \nladDirCptUkbW & \nladNoneCptUkbW & \nladCptMimW & \nladCellCptUkbW \\
+Q + answer in words, no options & all & \nladXthreeRunsN & \nladXthreeUkbW & \nladDirXthreeUkbW & \nladNoneXthreeUkbW & \nladXthreeMimW & \nladCellXthreeUkbW \\
+Q + options + answer in words & all & \nladFzeroRunsN & \nladFzeroUkbW & \nladDirFzeroUkbW & \nladNoneFzeroUkbW & \nladFzeroMimW & \nladCellFzeroUkbW \\
+Q + options + letter, text & all & \nladFoneRunsN & \nladFoneUkbW & \nladDirFoneUkbW & \nladNoneFoneUkbW & \nladFoneMimW & \nladCellFoneUkbW \\
+\quad same text & letter & \nladFtwoRunsN & \nladFtwoUkbW & \nladDirFtwoUkbW & \nladNoneFtwoUkbW & \nladFtwoMimW & \nladCellFtwoUkbW \\
+Chat template & all & \nladFthreeRunsN & \nladFthreeUkbW & \nladDirFthreeUkbW & \nladNoneFthreeUkbW & \nladFthreeMimW & \nladCellFthreeUkbW \\
+\ours Chat template (post-training) & letter & \nladSftRunsN & \nladSftUkbW & \nladDirSftUkbW & \nladNoneSftUkbW & \nladSftMimW & \nladCellSftUkbW \\
+\bottomrule
+\end{tabular}
+\caption{From continued pretraining to evidence post-training one property at a time (Qwen2.5-7B, withheld entities, every model tested with the chat template and letters). ``Evidence statements'' state one effect per sentence, and the other rows use the \ncountSftJointN{} questions and verified answers of the main model. ``Direction'' is the forced choice on directional questions, and ``No diff.'' right is accuracy on questions whose answer is ``no clear difference''. Answering ``no clear difference'' everywhere gives \nladAlwaysNoneUkbW{} in the first column. Differences to the main model average every run of both rows and resample related-entity clusters. Question-and-answer text with the loss on every token differs from the main model by \nladDirGainFoneUkbW{} \ci{\nladDirGainFoneUkbWLo}{\nladDirGainFoneUkbWHi} in direction and by \nladAccGainFoneUkbW{} \ci{\nladAccGainFoneUkbWLo}{\nladAccGainFoneUkbWHi} in three-option accuracy, and the chat template with the loss on every token differs by \nladAccGainFthreeUkbW{} \ci{\nladAccGainFthreeUkbWLo}{\nladAccGainFthreeUkbWHi}. Listing the options before an answer written in words (fourth row) raises direction by \nladDirFzeroMinusXthreeUkbW{} points over the third row, and adding the letter adds \nladDirFoneMinusFzeroUkbW{}. Scores combine both orders of the options and therefore differ from Tables~\ref{tab:main} and~\ref{tab:cell}.}
+\label{tab:ladder}
+\end{table*}
+
+\input{generated/typing}
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & & \multicolumn{3}{c}{Trained on one family} \\
+\cmidrule(l){3-5}
+Test family & Questions & \efam{c2d} & \efam{c2b} & \efam{b2c} \\
+\midrule
+\efam{c2d} & \ntrfQuestionsCtoDN & \ntrfGainCtoDFromCtoDSg & \ntrfGainCtoDFromCtoBSg & \ntrfGainCtoDFromBtoCSg \\
+\efam{c2b} & \ntrfQuestionsCtoBN & \ntrfGainCtoBFromCtoDSg & \ntrfGainCtoBFromCtoBSg & \ntrfGainCtoBFromBtoCSg \\
+\efam{b2c} & \ntrfQuestionsBtoCN & \ntrfGainBtoCFromCtoDSg & \ntrfGainBtoCFromCtoBSg & \ntrfGainBtoCFromBtoCSg \\
+\efam{r2b} & \ntrfQuestionsRtoBN & \ntrfGainRtoBFromCtoDSg & \ntrfGainRtoBFromCtoBSg & \ntrfGainRtoBFromBtoCSg \\
+\efam{g2b} & \ntrfQuestionsGtoBN & \ntrfGainGtoBFromCtoDSg & \ntrfGainGtoBFromCtoBSg & \ntrfGainGtoBFromBtoCSg \\
+\efam{g2d} & \ntrfQuestionsGtoDN & \ntrfGainGtoDFromCtoDSg & \ntrfGainGtoDFromCtoBSg & \ntrfGainGtoDFromBtoCSg \\
+\efam{g2c} & \ntrfQuestionsGtoCN & \ntrfGainGtoCFromCtoDSg & \ntrfGainGtoCFromCtoBSg & \ntrfGainGtoCFromBtoCSg \\
+\bottomrule
+\end{tabular}
+
+\vspace{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Training questions (seven families) & Runs & 2 targ. & 2 ent. \\
+\midrule
+Two-target only & \ntrfOpRunsN & \ntrfGainOpRowOnlyRow & \ntrfGainOpRowOnlyCol \\
+Two-entity only & \ntrfOpRunsN & \ntrfGainOpColOnlyRow & \ntrfGainOpColOnlyCol \\
+Single-effect only & \ntrfOpRunsN & \ntrfGainOpSingleRow & \ntrfGainOpSingleCol \\
+Both comparison forms & \ntrfAllRunsN & \ntrfGainOpAllRow & \ntrfGainOpAllCol \\
+\bottomrule
+\end{tabular}
+\caption{Transfer between question types, as the gain over the untrained model in forced choice (points) on withheld UK Biobank entities. The top table trains on one family (\ncountVarietyN{} questions, \ntrfSingleTypeRunsN{} runs each), both forms pooled. Training on the same family exceeds the best other single family by \ntrfOwnCtoD{} \ci{\ntrfOwnCtoDLo}{\ntrfOwnCtoDHi} (\efam{c2d}), \ntrfOwnCtoB{} \ci{\ntrfOwnCtoBLo}{\ntrfOwnCtoBHi} (\efam{c2b}) and \ntrfOwnBtoC{} \ci{\ntrfOwnBtoCLo}{\ntrfOwnBtoCHi} (\efam{b2c}). \efam{c2b} lifts the other two disease families and is lifted by neither, \efam{g2d} and \efam{g2c} fall under \efam{b2c} training, and the intervals of the drug family include zero. Predicting the gains of \ntrfHeldSetsN{} held-out two- and three-family training sets (\ntrfHeldCellsN{} cells) from the single-family columns has a mean absolute error of \ntrfMaeMax{} points when the largest single-family gain is taken and \ntrfMaeNames{} when only the presence of a family's own name counts (difference \ntrfMaeGainMaxVsNames{} \ci{\ntrfMaeGainMaxVsNamesLo}{\ntrfMaeGainMaxVsNamesHi}). The bottom table trains on one form only (\ncountVarietyN{} questions, \ncountEffOnlyN{} for single-effect questions, no intervals) and tests on the two comparison forms. Forced-choice scores include each family's own target regularity. Intervals resample entity clusters. In the top table a gain is green with \upm{} or red with \dnm{} when its interval lies above or below zero, and grey when it includes zero.}
+\label{tab:transfer}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/pt2_variety_a.pdf}
+\caption{Question variety (Qwen2.5-7B, UK Biobank, forced choice on unseen entities, 300 steps). At \ncountVarietyN{} questions, accuracy rises with the number of training families. Dashed is the untrained model, dotted the target rule. Grey points are compositions, each a mean of three runs (median spread \ndivRunSpreadMedian, at most \ndivRunSpreadMax).}
+\label{fig:variety}
+\end{figure}
+
+\paragraph{Additional comparisons.}
+The paragraphs and tables below complete Sections~\ref{sec:res-sft} to~\ref{sec:res-rl}, with every variety run (Table~\ref{tab:variety-full}), every design before and after training (Table~\ref{tab:designs-full}), and contrast pairs, two test questions that differ only in the withheld entity or only in the target and have opposite answers (Table~\ref{tab:contrast}, seed 0).
+
+\paragraph{Training against the rule.}
+How far the model leans on the target regularity is set by the training questions.
+Raising the share of directional two-target training questions whose answer goes against the rule from \nctrCtlShare\% to \nctrHalfShare\% at the same budget raises accuracy where the rule is wrong (\nctrCtlRuleWrong{} $\rightarrow$ \nctrHalfRuleWrong), lowers it where the rule is right (\nctrCtlRuleRight{} $\rightarrow$ \nctrHalfRuleRight), and raises pair-balanced accuracy by \nctrCellGainHalf{} \ci{\nctrCellGainHalfLo}{\nctrCellGainHalfHi}. A still higher share only moves further along this trade-off (Appendix~\ref{app:more}, Table~\ref{tab:counter}).
+
+\paragraph{Across UK Biobank and MIMIC-IV.}
+A model trained only on UK Biobank questions gains \nfcGainUkbOnlyMimW{} points \ci{\nfcGainUkbOnlyMimWLo}{\nfcGainUkbOnlyMimWHi} on MIMIC-IV two-target comparisons, about half of what training on MIMIC-IV itself gives, and equally where the MIMIC-IV target rule is right and wrong (\nfcUkbOnlyRuleRightMimW{} and \nfcUkbOnlyRuleWrongMimW). In the other direction the gain is \nfcGainMimicOnlyUkbW{} \ci{\nfcGainMimicOnlyUkbWLo}{\nfcGainMimicOnlyUkbWHi}.
+The cohorts differ in population (volunteers against hospital patients) and in the types of effect asked, so this is transfer of regularities, not of items.
+Because entities were split within each cohort, a test entity of one cohort can correspond to a training entity of the other. By a hand-made map of clearly matching conditions, \nxcoUkbExposedN{} of the \nxcoUkbTestCondN{} UK Biobank test conditions are MIMIC-IV training diseases.
+Transfer is also observed without this path, although these comparisons do not exclude its contribution. The single-cohort rows of Table~\ref{tab:main}, which cannot use it, are within two points of joint training, and on the test questions that involve no such condition the joint model scores \nxcoUkbWNotJoint{} and \nxcoUkbXNotJoint{} (Appendix Table~\ref{tab:overlap}).
+
+\paragraph{Abstention and confidence.}
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{UK Biobank} & \multicolumn{2}{c}{MIMIC-IV} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & 2 targ. & 2 ent. & 2 targ. & 2 ent. \\
+\midrule
+\rf{Always ``no clear difference''} & \rf{\nthreeAlwaysNoneUkbW} & \rf{\nthreeAlwaysNoneUkbX} & \rf{\nthreeAlwaysNoneMimW} & \rf{\nthreeAlwaysNoneMimX} \\
+\midrule
+Qwen2.5-7B & \nthreeBaseSevenUkbW & \nthreeBaseSevenUkbX & \nthreeBaseSevenMimW & \nthreeBaseSevenMimX \\
+\ours \quad + post-training & \nthreeSftSevenUkbW & \nthreeSftSevenUkbX & \nthreeSftSevenMimW & \nthreeSftSevenMimX \\
+Qwen2.5-14B & \nthreeBaseFourteenUkbW & \nthreeBaseFourteenUkbX & \nthreeBaseFourteenMimW & \nthreeBaseFourteenMimX \\
+\ours \quad + post-training & \nthreeSftFourteenUkbW & \nthreeSftFourteenUkbX & \nthreeSftFourteenMimW & \nthreeSftFourteenMimX \\
+Qwen3-14B & \nthreeBaseQthreeUkbW & \nthreeBaseQthreeUkbX & \nthreeBaseQthreeMimW & \nthreeBaseQthreeMimX \\
+\ours \quad + post-training & \nthreeSftQthreeUkbW & \nthreeSftQthreeUkbX & \nthreeSftQthreeMimW & \nthreeSftQthreeMimX \\
+\ours All designs (7B) & \nthreeAlldUkbW & \nthreeAlldUkbX & \nthreeAlldMimW & \nthreeAlldMimX \\
+\midrule
+\multicolumn{5}{l}{\emph{Share of ``no clear difference'' answers}}\\
+Qwen2.5-7B & \nsaysBaseSevenUkbW & \nsaysBaseSevenUkbX & \nsaysBaseSevenMimW & \nsaysBaseSevenMimX \\
+\quad + post-training & \nsaysSftSevenUkbW & \nsaysSftSevenUkbX & \nsaysSftSevenMimW & \nsaysSftSevenMimX \\
+\bottomrule
+\end{tabular}
+\caption{Three-option accuracy (\%) on the comparisons of Table~\ref{tab:main}, all answers including ``no clear difference''. The first row is the share of that answer, which differs between cohorts and forms, and trained rows (shaded) are single runs.}
+\label{tab:three}
+\end{table}
+Three-option accuracy (Table~\ref{tab:three}) rises from \nthreeBaseSevenUkbW{} to \nthreeSftSevenUkbW{} and from \nthreeBaseSevenUkbX{} to \nthreeSftSevenUkbX{}.
+The untrained model answers ``no clear difference'' on \nsaysNoneBaseSeven\% of UK Biobank questions and the trained one on \nsaysNoneSftSeven\%, where the true share is \ntrueNoneUkb\%.
+The trained model's confidence (seed 0) separates its correct from its incorrect answers (AUC \nconfAucBaseSeven{} $\rightarrow$ \nconfAucSftSeven). On the more confident half of the questions it is right \nconfTopSftSeven\% of the time.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Training questions & Comparison & Single effect \\
+\midrule
+None (untrained) & \ndivbase & \neffBase \\
+Comparisons only & \ndivFWX & \neffCmpOnly \\
+Single effect only & \ndivFE & \neffEffOnly \\
+Both & \ndivFWXE & \neffMixed \\
+\midrule
+\rf{Entity-blind reference} & \rf{\ndivRuleAll} & \rf{\neffRefTarget} \\
+\bottomrule
+\end{tabular}
+\caption{Question forms transfer only partly to each other (\ncountVarietyN{} training questions in every row). The comparison column is forced choice over both forms and the single-effect column three-option accuracy on \neffN{} questions. The references are the target rule (chance 50 on two-entity questions) and target statistics.}
+\label{tab:forms}
+\end{table}
+
+\paragraph{Forms.}
+The same holds across designs (Table~\ref{tab:forms}).
+A model trained only on comparisons scores \neffCmpOnly{} on single-effect questions (\neffCmpAnyMin{} to \neffCmpAnyMax{} over \neffCmpAnyRunsN{} comparison-only models), \neffCmpOnlyBelowRef{} points below an entity-blind reference. It can order two effects it cannot state.
+Replacing a third of the comparisons with single-effect questions raises single-effect accuracy to \neffMixed{} and leaves comparisons unchanged (\ndivFWX{} and \ndivFWXE). Single-effect questions alone raise comparisons from \ndivbase{} to \ndivFE, short of training on comparisons.
+Within comparisons, training on both forms (\ndivFWX) is better than on the two-target (\ndivFW) or the two-entity form alone (\ndivFX).
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Ent. & Form & Start & Sup. & RL & RL $-$ Sup. \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Number model (\nrlRunsN{} RL runs, \nrlSupRunsN{} matched supervised)}}\\
+Test & 2 targ. & \nrlTopTestWStart & \nrlTopTestWSup & \nrlTopTestWRl & \nrlTopTestWDiffSg{} \ci{\nrlTopTestWDiffLo}{\nrlTopTestWDiffHi} \\
+Test & 2 ent. & \nrlTopTestXStart & \nrlTopTestXSup & \nrlTopTestXRl & \nrlTopTestXDiffSg{} \ci{\nrlTopTestXDiffLo}{\nrlTopTestXDiffHi} \\
+Val. & 2 targ. & \nrlTopValWStart & \nrlTopValWSup & \nrlTopValWRl & \nrlTopValWDiffSg{} \ci{\nrlTopValWDiffLo}{\nrlTopValWDiffHi} \\
+Val. & 2 ent. & \nrlTopValXStart & \nrlTopValXSup & \nrlTopValXRl & \nrlTopValXDiffSg{} \ci{\nrlTopValXDiffLo}{\nrlTopValXDiffHi} \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Number model, a tie counted as wrong}}\\
+Test & 2 targ. & \nrlTopTestWStrictStart & \nrlTopTestWStrictSup & \nrlTopTestWStrictRl & \nrlTopTestWStrictDiffSg{} \ci{\nrlTopTestWStrictDiffLo}{\nrlTopTestWStrictDiffHi} \\
+Test & 2 ent. & \nrlTopTestXStrictStart & \nrlTopTestXStrictSup & \nrlTopTestXStrictRl & \nrlTopTestXStrictDiffSg{} \ci{\nrlTopTestXStrictDiffLo}{\nrlTopTestXStrictDiffHi} \\
+Val. & 2 targ. & \nrlTopValWStrictStart & \nrlTopValWStrictSup & \nrlTopValWStrictRl & \nrlTopValWStrictDiffSg{} \ci{\nrlTopValWStrictDiffLo}{\nrlTopValWStrictDiffHi} \\
+Val. & 2 ent. & \nrlTopValXStrictStart & \nrlTopValXStrictSup & \nrlTopValXStrictRl & \nrlTopValXStrictDiffSg{} \ci{\nrlTopValXStrictDiffLo}{\nrlTopValXStrictDiffHi} \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Number model, RL on permuted estimates (\nrlPermRunsN{} runs)}}\\
+Test & 2 targ. & \nrlTopTestWStart & \nrlTopTestWSup & \nrlTopTestWPerm & \nrlTopTestWPermSupDiffSg{} \ci{\nrlTopTestWPermSupDiffLo}{\nrlTopTestWPermSupDiffHi} \\
+Test & 2 ent. & \nrlTopTestXStart & \nrlTopTestXSup & \nrlTopTestXPerm & \nrlTopTestXPermSupDiffSg{} \ci{\nrlTopTestXPermSupDiffLo}{\nrlTopTestXPermSupDiffHi} \\
+Val. & 2 targ. & \nrlTopValWStart & \nrlTopValWSup & \nrlTopValWPerm & \nrlTopValWPermSupDiffSg{} \ci{\nrlTopValWPermSupDiffLo}{\nrlTopValWPermSupDiffHi} \\
+Val. & 2 ent. & \nrlTopValXStart & \nrlTopValXSup & \nrlTopValXPerm & \nrlTopValXPermSupDiffSg{} \ci{\nrlTopValXPermSupDiffLo}{\nrlTopValXPermSupDiffHi} \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{All-designs model (3 seeds)}}\\
+Test & 2 targ. & \nrlAlldTestWStart & \nrlAlldTestWSup & \nrlAlldTestWRl & \nrlAlldTestWDiffSg{} \ci{\nrlAlldTestWDiffLo}{\nrlAlldTestWDiffHi} \\
+Test & 2 ent. & \nrlAlldTestXStart & \nrlAlldTestXSup & \nrlAlldTestXRl & \nrlAlldTestXDiffSg{} \ci{\nrlAlldTestXDiffLo}{\nrlAlldTestXDiffHi} \\
+Val. & 2 targ. & \nrlAlldValWStart & \nrlAlldValWSup & \nrlAlldValWRl & \nrlAlldValWDiffSg{} \ci{\nrlAlldValWDiffLo}{\nrlAlldValWDiffHi} \\
+Val. & 2 ent. & \nrlAlldValXStart & \nrlAlldValXSup & \nrlAlldValXRl & \nrlAlldValXDiffSg{} \ci{\nrlAlldValXDiffLo}{\nrlAlldValXDiffHi} \\
+\bottomrule
+\end{tabular}
+\caption{The RL add-on and its matched supervised control, as accuracy (\%) of comparisons derived from numeric answers at the supervised start, after the matched supervised control (Sup.) and after RL from the same start, with paired 95\% intervals (green with \upm{} when the interval lies above zero, red with \dnm{} when it lies below, grey when it includes zero). Equal numbers for both quantities (a tie) count one half, what a random tie-break earns. The second block counts a tie as wrong, which favours any model that gives fewer ties. Every block averages three seeds, with RL and its control paired by seed (Appendix~\ref{app:training}). In the third block the RL reward is computed against reward payloads permuted across entities inside each family and target (the RL column is permuted-reward RL). The last block starts from three seeds of the all-designs model, and seed 0 is the model of Section~\ref{sec:res-designs} (\ndrvAlldW{} at the start on test two-target comparisons).}
+\label{tab:rl}
+\end{table}
+
+\paragraph{Written reasoning.}
+Written reasoning scores below letter answers trained on the same questions. Training on passages that the model wrote itself and that ended in the right answer (\ncountReasonTrainN{} training questions, \ncountReasonStepsN{} steps) reaches \nfcReasonSftUkbW{} on UK Biobank two-target questions and \nfcReasonSftUkbX{} on two-entity questions. A control with letter answers only, trained on the same \ncountReasonTrainN{} questions for the same number of steps (\ncountReasonCtlRunsN{} seeds), reaches \nfcReasonCtlUkbW{} and \nfcReasonCtlUkbX{}. The written passage therefore costs \nfcReasonVsCtlUkbW{} \ci{\nfcReasonVsCtlUkbWLo}{\nfcReasonVsCtlUkbWHi} and \nfcReasonVsCtlUkbX{} \ci{\nfcReasonVsCtlUkbXLo}{\nfcReasonVsCtlUkbXHi} points, and on MIMIC-IV the differences point the same way with intervals that include zero (\nfcReasonVsCtlMimW{} \ci{\nfcReasonVsCtlMimWLo}{\nfcReasonVsCtlMimWHi} and \nfcReasonVsCtlMimX{} \ci{\nfcReasonVsCtlMimXLo}{\nfcReasonVsCtlMimXHi}). No difference is detected between this control and the main model trained on all \ncountSftJointN{} questions, which reaches \nfcReasonMainBothUkbW{} and \nfcReasonMainBothUkbX{} (control minus main model \nfcAnsOnlyVsCtlMainUkbW{} \ci{\nfcAnsOnlyVsCtlMainUkbWLo}{\nfcAnsOnlyVsCtlMainUkbWHi} and \nfcAnsOnlyVsCtlMainUkbX{} \ci{\nfcAnsOnlyVsCtlMainUkbXLo}{\nfcAnsOnlyVsCtlMainUkbXHi}). Every score here is a forced choice between the two named options, with option scores summed over both orders of the options. The result concerns one recipe, a single run on self-written passages kept only when they ended in the right answer, which leaves \ncountReasonNoneN{} of the \ncountReasonTrainN{} passages for the answer of no clear difference. It says nothing about verified rationales that cover every answer.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/pt2_rl.pdf}
+\caption{Ordering accuracy of comparisons derived from numeric answers, with one dot per run from the same supervised start (hollow circle, three matched supervised controls in blue, three RL runs in orange). The hollow diamond is RL with entity-permuted rewards, the mean of \nrlPermRunsN{} runs. Numbers above each set are RL minus supervised, green with \upm{} when the paired 95\% interval excludes zero, grey when it includes it. Validation entities were used in no training.}
+\label{fig:rl}
+\end{figure}
+
+\paragraph{Every trained design improves (from the main text, in full).}
+One model trained on the full mix (Appendix Figure~\ref{fig:gains}, with forms in Appendix Table~\ref{tab:forms}) improves on every trained design. These are single-effect accuracy \neffBase{} $\rightarrow$ \neffAlld{} (reference \neffRefTarget), number score \nnumBase{} $\rightarrow$ \nnumAlld{} (\nnumRef), list score \nlistBase{} $\rightarrow$ \nlistAlld{} (\nlistRef), and comparisons derived from two numeric answers \ndrvBaseW{} $\rightarrow$ \ndrvAlldW, level with the target rule (\ndrvRuleW, \ndrvGainAlldVsRuleW{} \ci{\ndrvGainAlldVsRuleWLo}{\ndrvGainAlldVsRuleWHi}), without loss on comparisons (Table~\ref{tab:main}, last row).
+
+\paragraph{Reinforcement learning as an add-on.}
+The supervised stage carries the gains above, and RL adds a small and specific one.
+Starting from the \emph{number model} (trained on the \ncountTrainAlldNumberN{} number and \ncountTrainAlldListN{} list questions only), RL with the graded reward improves the ordering of numeric answers beyond a matched supervised control from the same start (Appendix Figure~\ref{fig:rl}, Table~\ref{tab:rl}), by \nrlTopTestWDiff{} points on test entities and \nrlTopValWDiff{} on validation entities for two-target comparisons, with no clear gain in the number score itself (\nrlTopNumDiff{} \ci{\nrlTopNumDiffLo}{\nrlTopNumDiffHi}).
+With rewards computed against payloads permuted across entities (\nrlPermRunsN{} seeds, the same steps and learning rate) the same RL ends below the supervised control on two-entity comparisons (\nrlTopTestXPermSupDiff{} \ci{\nrlTopTestXPermSupDiffLo}{\nrlTopTestXPermSupDiffHi}), with no difference detected on two-target ones (\nrlTopTestWPermSupDiff{} \ci{\nrlTopTestWPermSupDiffLo}{\nrlTopTestWPermSupDiffHi}), and true rewards exceed permuted ones by \nrlTopTestWRlPermDiff{} \ci{\nrlTopTestWRlPermDiffLo}{\nrlTopTestWRlPermDiffHi} and \nrlTopTestXRlPermDiff{} \ci{\nrlTopTestXRlPermDiffLo}{\nrlTopTestXRlPermDiffHi} on test.
+But RL mainly breaks ties (equal numbers \nrlShareTieSup\% $\rightarrow$ \nrlShareTieRl\%), and on two-target comparisons there is no clear difference from breaking the supervised model's ties with the target rule (RL minus that \nrlTieRlMinusSupRuleDiff{} \ci{\nrlTieRlMinusSupRuleDiffLo}{\nrlTieRlMinusSupRuleDiffHi}). From the all-designs model RL gains \nrlAlldTestWDiff{} \ci{\nrlAlldTestWDiffLo}{\nrlAlldTestWDiffHi} on two-target and \nrlAlldTestXDiff{} \ci{\nrlAlldTestXDiffLo}{\nrlAlldTestXDiffHi} on two-entity test comparisons.
+Three earlier comparisons do not use the matched control of this section, so they compare training recipes as well as objectives. They also show no clear RL gain, namely letter-answer comparisons with a correct/incorrect reward (\nfcLetterRlVsCtlUkbW{} \ci{\nfcLetterRlVsCtlUkbWLo}{\nfcLetterRlVsCtlUkbWHi}), number questions from a model trained on half of them (\nrlHalfVsCtl{} \ci{\nrlHalfVsCtlLo}{\nrlHalfVsCtlHi}), and multi-fact questions (Appendix~\ref{sec:res-match}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pt2_variety.pdf}
+\caption{Question variety (Qwen2.5-7B, UK Biobank, forced choice on unseen entities, 300 steps each). (a) At \ncountVarietyN{} questions, accuracy rises with the number of families in training. Grey points are single compositions, each the mean of three runs with new question draws and seeds (median spread \ndivRunSpreadMedian, at most \ndivRunSpreadMax). (b) Training questions of one family against seven. The dashed line is the untrained model and the dotted line the target rule.}
+\label{fig:variety-volume}
+\end{figure*}
+
+\paragraph{More on variety and RL.}
+The variety runs use a fixed 300 steps, so smaller training sets are seen for more epochs (\ncountDivNsmallN{} questions \nepochDivNsmall{} epochs, \ncountVarietyN{} questions \nepochDivSeven{}). We detect no change when the number of comparison questions is doubled (\nfcGainMoreDataUkbW{} \ci{\nfcGainMoreDataUkbWLo}{\nfcGainMoreDataUkbWHi}). Continued pretraining on the same effects written as statements leaves the model near its starting point, and the text, not the loss mask, is the cause (Table~\ref{tab:ladder}).
+On general medical QA, MedQA \citep{jin2021medqa} goes \nthreeBaseSevenMedQA{} $\rightarrow$ \nthreeAlldMedQA, MedMCQA \citep{pal2022medmcqa} \nthreeBaseSevenMedMCQA{} $\rightarrow$ \nthreeAlldMedMCQA{} and PubMedQA \citep{jin2019pubmedqa} \nthreeBaseSevenPubMedQA{} $\rightarrow$ \nthreeAlldPubMedQA. These are multiple-choice accuracies before training and after the all-designs model, on 1,273 MedQA test questions and 1,500 sampled MedMCQA validation questions with four options each, and on a fixed 500-question sample of the labeled PubMedQA set with three options. They are capability-retention checks, not a new general-medical QA benchmark result.
+A family that is not trained gains less, and how much depends on what was trained instead.
+Training on \efam{c2b} alone takes \efam{c2d} questions from \ndivbaseCtoD{} to \ndivOneCBCtoD{} and \efam{b2c} questions from \ndivbaseBtoC{} to \ndivOneCBBtoC, whereas no model trained without \efam{c2b} moves \efam{c2b} questions (\ndivUnpractisedCtoBMin{} to \ndivUnpractisedCtoBMax, untrained \ndivbaseCtoB).
+Over the one- and two-family models a trained family reaches \ndivPractisedMin{} to \ndivPractisedMax{} and an untrained one \ndivUnpractisedMin{} to \ndivUnpractisedMax.
+Entities saturate early, since 15, 40 and 93 training entities at a matched budget give \ndivEfew, \ndivEmid{} and \ndivEall.
+Selecting the questions on which the model is least certain is no better than random selection (\ndivactunc{} against \ndivactrand). Appendix~\ref{app:acq} tests selection rules in two pre-registered experiments.
+RL at a learning rate of $2\times10^{-5}$ diverges after about 65 steps, so we stop at 50 or use $10^{-5}$ for 100 steps.
+
+\paragraph{Why general medical exams do not move.}
+\label{app:exams}
+The three exams often name our training entities but ask for other knowledge.
+With a list of surface forms for every entity (synonyms of conditions, the member drugs of each class and gene symbols), \nbchShareTrainMedQA\% of MedQA questions, \nbchShareTrainMedMCQA\% of MedMCQA questions and \nbchShareTrainPubMedQA\% of PubMedQA questions name at least one of the \nbchTrainEntN{} UK Biobank training entities. The matching is by string and shows only that an entity is named.
+On these questions the all-designs model does not gain. MedQA goes \nbchTrainBeforeMedQA{} $\rightarrow$ \nbchTrainAfterMedQA{} (\nbchTrainGainMedQA{} \ci{\nbchTrainGainMedQALo}{\nbchTrainGainMedQAHi}), MedMCQA \nbchTrainBeforeMedMCQA{} $\rightarrow$ \nbchTrainAfterMedMCQA{} (\nbchTrainGainMedMCQA{} \ci{\nbchTrainGainMedMCQALo}{\nbchTrainGainMedMCQAHi}) and PubMedQA \nbchTrainBeforePubMedQA{} $\rightarrow$ \nbchTrainAfterPubMedQA{} (\nbchTrainGainPubMedQA{} \ci{\nbchTrainGainPubMedQALo}{\nbchTrainGainPubMedQAHi}). Across \nbchModelsN{} trained models and the three exams, no interval of this change lies above zero.
+What the exams ask explains this. Judged by the wording of its last sentence, a MedQA question asks for a diagnosis in \nbchAskDiag\% of cases, for management in \nbchAskMgmt\%, for a mechanism in \nbchAskMech\% and for a risk or association in \nbchAskRisk\%.
+Only \nbchAnsN{} of \nbchNMedQA{} MedQA questions (\nbchAnsPct\%) and no MedMCQA question can be read off our tables, meaning that the stem names one of our conditions and at least two options, the key among them, are later diagnoses with an estimated rate ratio.
+On these \nbchAnsN{} questions the option with the largest rate ratio is the key in \nbchAnsTablePick\% of cases (\nbchAnsChance\% for a random matched option), and the untrained model is already right on \nbchAnsBase\%.
+In one of them a woman with hypertension and low bone density is about to start raloxifene, and the question asks which condition the drug makes more likely. The key is pulmonary embolism, a known harm of the drug, whereas our table holds only the rate ratios of later diagnoses after hypertension.
+PubMedQA falls with a move of answers from ``no'' to its third option. After training the model answers ``maybe'' on \nbchPubMaybeAfter\% of questions (\nbchPubMaybeBefore\% before, the key of \nbchPubKeyMaybe\%) and ``no'' on \nbchPubNoAfter\% (\nbchPubNoBefore\% before). Accuracy on questions whose key is ``yes'' is unchanged (\nbchPubAccYesBefore{} $\rightarrow$ \nbchPubAccYesAfter) and on those whose key is ``no'' it falls from \nbchPubAccNoBefore{} to \nbchPubAccNoAfter. The third option of our comparison questions is ``no clear difference'', so the shift is plausibly an answer habit carried over from training.
+The external test of evidence post-training is therefore a cohort that no model trains on (FinnGen in Table~\ref{tab:aoutransfer}), not an exam.
+
+\paragraph{Pair knowledge by family.}
+Knowledge of the pair follows the family that is trained and the number of its questions (for transfer between families see Table~\ref{tab:transfer}). On \efam{c2b} pairs it is \ncellFamCtoBPractisedUkbW{} after training on \efam{c2b} alone, \ncellFamCtoBUnpractisedMinUkbW{} to \ncellFamCtoBUnpractisedMaxUkbW{} after another family, and \ncellFamCtoBSevenUkbW{} when seven families share the budget (untrained \ncellFamCtoBBaseUkbW).
+
+\section{Label Controls and Where Training Does Not Help}
+\label{app:prior}
+\paragraph{Construction.}
+Every control keeps the \nlcTrainN{} training questions, their text and option order, and changes only the answer letter.
+Shuffled letters are permuted within cohort, family and form (\nlcShfSamePct\% stay correct by chance), random letters are uniform, and inverted directions swap A and B.
+Permuting inside groups of questions that share cohort, family, form and the two option names destroys which entity (or target) goes with which answer and keeps the answer counts of every group, so a learner that ignores the varying entity sees the same training signal.
+Applied to all questions, this control leaves the \nlcUngroupedPct\% of questions that form no group untouched and \nlcWgsSamePct\% of all answers equal to the truth, so it still carries true answers (pair-balanced \nlcWgsUkbW, \nlcWgsUkbX, \nlcWgsMimW, \nlcWgsMimX). The main text therefore uses the matched pair on the \nlcGroupedN{} questions in \nlcGroupsN{} groups (true answers against answers permuted within the groups, three runs each, and \nlcWgxSamePct\% of the permuted answers coincide with the truth, as expected under the grouped label frequencies).
+True minus permuted answers on the pair-balanced score are, for UK Biobank, \nlcDiffGxWgxUkbW{} \ci{\nlcDiffGxWgxUkbWLo}{\nlcDiffGxWgxUkbWHi} and \nlcDiffGxWgxUkbX{} \ci{\nlcDiffGxWgxUkbXLo}{\nlcDiffGxWgxUkbXHi}, and for MIMIC-IV \nlcDiffGxWgxMimW{} \ci{\nlcDiffGxWgxMimWLo}{\nlcDiffGxWgxMimWHi} and \nlcDiffGxWgxMimX{} \ci{\nlcDiffGxWgxMimXLo}{\nlcDiffGxWgxMimXHi} (two targets, two entities).
+
+\paragraph{Questions on which pretraining points the wrong way.}
+Table~\ref{tab:prior} keeps the UK Biobank directional test comparisons that both other untrained backbones (Qwen2.5-14B and Qwen3-14B) answer wrongly in forced choice, which are \npcOneN{} of \npcAllOneN{} two-target and \npcTwoN{} of \npcAllTwoN{} two-entity questions.
+The selection uses other models, so the 7B rows are not selected on, but the 7B model shares their priors and its untrained score is low by construction.
+On these questions training on true answers does not beat training on permuted ones.
+On two-target questions the target rule is right on \npcRuleOne\% of them, and every trained model learns that rule. On two-entity questions, where no rule exists, every trained model stays near chance.
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Forced choice (\%) & Two targets & Two entities \\
+\midrule
+Questions & \npcOneN & \npcTwoN \\
+\rf{Target rule} & \rf{\npcRuleOne} & \rf{50.0} \\
+Untrained 7B & \npcBaseOne & \npcBaseTwo \\
+Post-trained (2 seeds) & \npcSftOne & \npcSftTwo \\
+Grouped, true (3 runs) & \npcGxOne & \npcGxTwo \\
+Grouped, permuted & \npcWgxOne & \npcWgxTwo \\
+True $-$ permuted & \npcGainGxWgxOneSg & \npcGainGxWgxTwoSg \\
+\quad 95\% CI & [\npcGainGxWgxOneLo, \npcGainGxWgxOneHi] & [\npcGainGxWgxTwoLo, \npcGainGxWgxTwoHi] \\
+\bottomrule
+\end{tabular}
+\caption{UK Biobank test comparisons that both other untrained backbones answer wrongly. A grey difference has an interval that includes zero.}
+\label{tab:prior}
+\end{table}
+
+\paragraph{Effect modification as a systematic prior.}
+These questions ask in which of two groups of people (men or women, under or over 60, with or without diabetes, obesity, current smoking) one effect of an entity is stronger. The answer is the held-out verdict on the difference of the two stratum estimates, as for comparisons.
+The arm with such questions holds \ncountVarietyN{} questions about training entities, a third of them of this kind (\nrvEmTrainRowsN) and the rest comparisons, and the arm without holds comparisons only.
+Two controls change the answers of those \nrvEmTrainRowsN{} questions alone. They are shuffled inside the family (\nrvEmShfSame\% stay as they were) and permuted across entities inside groups that share family, target and grouping (\nrvEmEpSame\%, where a group of one keeps its answer, so this control preserves grouped label frequencies and some entity information).
+Table~\ref{tab:em} gives seed means, and \nrvEmAllWrong\% of the directional test questions are answered wrongly by all three untrained models. Only \nrvEmMixedN{} directional questions lie in groups with both answers, limiting the entity-specific balanced analysis.
+\input{generated/tab_em}
+
+\paragraph{Evidence about test entities.}
+The \ncountEntTestN{} test entities form 26 clusters, which were split at random into two halves before this experiment, so that \nrvXInEntN{} entities receive evidence and \nrvXOutEntN{} do not.
+The evidence comes from UK Biobank region D, which supplies none of the H1/H2 evaluation labels or the original training answers, read with the rule an analyst without held-out data would apply (a direction when the 95\% interval of the difference excludes zero and the difference exceeds the margin).
+For \emph{verdicts}, every test comparison whose entities all receive evidence is added to the training set of the main model with the third region's answer and a redrawn option order (\nrvXvRowsN{} rows, and that answer equals the held-out one on \nrvXvDEqualsGold\% of them).
+For \emph{facts}, the single-effect questions of Section~\ref{sec:designs} about those entities, answered from the third region, are added to a training set that already holds such questions for training entities (\nrvXfRowsN{} rows).
+In the reassigned-evidence control every entity takes the answers that the same questions have for an entity of another cluster (the clusters rotated in a random order), so the control holds as much real cohort evidence, about the wrong entity (\nrvXvPermSame\% and \nrvXfPermSame\% of its answers coincide with the true ones).
+Table~\ref{tab:exposure} reports forced choice on the test comparisons of entities with and without evidence. All added-evidence arms and their reference models use two seeds. Intervals resample entity clusters after averaging the seed answers and omit training-seed uncertainty. The source report retains each seed separately. Verdict questions deliberately overlap the evaluated comparisons, while the people underlying their answers are disjoint.
+The cluster rotation and the retained-question filter change label frequencies, as the share of no-difference verdicts is \nrvXvTrueNone\% in true evidence and \nrvXvReassignedNone\% in reassigned evidence. This is not a label-frequency-matched control.
+Our primary verdict control therefore permutes the existing region-D labels within exact entity-masked question templates, keeping the family, form, target(s), and option order. Prompts, all original training rows, and each group's answer counts are identical to the true arm. Labels change on \nrvXvMatchedChanged\% of added rows, \nrvXvMatchedSingletonN{} are singletons and \nrvXvMatchedMixedN{} lie in groups with different labels. The control preserves residual entity signal in singleton and same-label groups, rather than proving that all entity information is removed.
+Table~\ref{tab:exposure} uses this matched control for verdicts and the reassigned-evidence control for facts.
+Because one label draw underlies both seeds of the matched control, we trained one further model on an independent second draw (labels change on \nrvXvMatchedTwoChanged\% of added rows, and \nrvXvMatchedDrawDiffN{} added answers differ from the first draw). On the prior-wrong two-entity comparisons of exposed entities it scores \nrvXvTwoPwInMatchedTwo{} (first draw \nrvXvTwoPwInMatched), and true verdicts lead it by \nrvXvTwoPwInTrueVsMatchedTwo{} \ci{\nrvXvTwoPwInTrueVsMatchedTwoLo}{\nrvXvTwoPwInTrueVsMatchedTwoHi}, so the gain does not depend on the particular draw.
+Across all directional two-entity comparisons of exposed entities, true facts score \nrvXfTwoAllInTrue{} versus \nrvXfTwoAllInPerm{} for reassigned evidence (difference \nrvXfTwoAllInTrueVsPerm{} \ci{\nrvXfTwoAllInTrueVsPermLo}{\nrvXfTwoAllInTrueVsPermHi}). This broader gain does not establish correction on the prior-wrong subset. The facts control also changes label frequencies, limiting attribution to entity-specific supervision.
+On the stricter \nrvXvTwoPwThreeInN{} two-entity questions that all three untrained backbones miss, true verdicts score \nrvXvTwoPwThreeInTrue{} versus \nrvXvTwoPwThreeInMatched{} for the matched control (difference \nrvXvTwoPwThreeInTrueVsMatched{} \ci{\nrvXvTwoPwThreeInTrueVsMatchedLo}{\nrvXvTwoPwThreeInTrueVsMatchedHi}). These subsets are defined in the printed option order and do not establish prior stability across prompt variants. The follow-up diagnostics are exploratory. Exposed verdict questions are restricted to those with usable region-D and donor evidence, while unexposed questions are not, so differences between those subsets are descriptive, not causal exposure effects.
+\input{generated/tab_exposure}
+\input{generated/tab_revision_seeds}
+
+\paragraph{The same comparison in two cohorts.}
+Conditions of the UK Biobank disease-course family were matched to FinnGen endpoints by a fixed table of clear matches, and each matched comparison was answered from FinnGen's public whole-follow-up hazard ratios with the same margin and thresholds (one estimate per cell, so without the replication step).
+Of \nrvFinPairN{} matched comparisons, \nrvFinPairDirN{} are directional in both cohorts and \nrvFinPairAgreeN{} of these agree (\nrvFinPairAgree\%), while \nrvFinPairDisagreeN{} disagree, \nrvFinPairDisagreeTestN{} of them about test entities.
+The small number of test disagreements limits a reliable test of whether cohort-trained models follow population-specific answers.
+
+\paragraph{Looking up the nearest training entity.}
+A baseline without a language model answers each test question from the training answers of the most similar training entity of the same kind (character trigram TF-IDF of the entity name, the same family, targets or target, falling back to the target rule when no such entity exists).
+It reaches \nnnFcOneKone{} on two-target questions, the level of the target rule, and \nnnFcTwoKone{} on two-entity questions. Its pair-balanced score is \nnnBalOneKone{} and \nnnBalTwoKone{} (a vote over five neighbours gives \nnnBalOneKfive{} and \nnnBalTwoKfive).
+Names of withheld entities therefore do not lead to the answers of similar training entities, and the trained model's \ncellSftSevenUkbX{} on two-entity pairs comes from elsewhere.
+
+\section{Frontier Models, Closed-Book}
+\label{app:frontier}
+Claude Sonnet~5.5 and Claude Haiku~5.5 answer through a command-line client with no tools, no web access, no memory and no project files, under the same expert system prompt. Every question was asked in both orders of its two named options. The table scores the order of the test set, as for the Qwen models (the swapped order moves Sonnet's forced choice by at most \nfrSonnetOrderMax{} points, and counted as right only when right in both orders, its three-option accuracy is \nfrThreeSonnetBothAll).
+Table~\ref{tab:frontier} gives the results. API models give no letter probabilities, so for the forced choice they see the question without the line ``C.\ no clear difference'' and are asked for A or B. The Qwen models are scored as in the main table, by the probabilities of A and B under the three-option prompt (seeds 0 and 1, mean). Asked the API models' two-option prompt instead, the trained 7B model scores \nfrSftForcedW{} and \nfrSftForcedX{} (differences \nfrDiffSftForcedSftW{} \ci{\nfrDiffSftForcedSftWLo}{\nfrDiffSftForcedSftWHi} and \nfrDiffSftForcedSftX{} \ci{\nfrDiffSftForcedSftXLo}{\nfrDiffSftForcedSftXHi}), so this check finds no clear difference from changing the prompt.
+The forced-choice sample holds 150 two-target questions on which the entity-blind target rule is right and 150 on which it is wrong, re-weighted to their shares in the full test set, 250 two-entity questions, and every question of 83 and 30 groups with both answers for the pair-balanced score.
+The three-option sample holds 300 questions whose answer is ``no clear difference'' and 300 directional ones, re-weighted to the share of the former in the full test set (\nfrThreeNoneAll\%). The samples are random within these strata, and the 7B model's two-entity score on the sample (\nfrSftX) is below its full-set score (\nfcSftSevenUkbX) by chance.
+
+\paragraph{Told the answer rule.} The closed-book prompt does not say how an answer is defined. In a second run on the three-option sample the prompt adds the rule of Section~\ref{sec:setting} in words (the two held-out regions, the margin, $|z|\ge 3.5$, the same sign in both regions, and when the answer is ``no clear difference''), and in a third run also eight solved UK Biobank training questions of the same family and form, drawn at random per question.
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{1.7pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{Forced choice} & \multicolumn{3}{c}{Three options} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-8}
+ & 2 targ. & 2 ent. & pair 2t & pair 2e & all & none & dir. \\
+\midrule
+Sonnet 5.5 & \nfrSonnetW & \nfrSonnetX & \nfrSonnetPairW & \nfrSonnetPairX & \nfrThreeSonnetAll & \nfrThreeSonnetNone & \nfrThreeSonnetDir \\
+Haiku 5.5 & \nfrHaikuW & \nfrHaikuX & \nfrHaikuPairW & \nfrHaikuPairX & \nfrThreeHaikuAll & \nfrThreeHaikuNone & \nfrThreeHaikuDir \\
+\ours 7B, trained & \nfrSftW & \nfrSftX & \nfrSftPairW & \nfrSftPairX & \nfrThreeSftAll & \nfrThreeSftNone & \nfrThreeSftDir \\
+\midrule
+Sonnet, rule & n/a & n/a & n/a & n/a & \nfrThreeSonnetRuleAll & \nfrThreeSonnetRuleNone & \nfrThreeSonnetRuleDir \\
+\quad + 8 solved & n/a & n/a & n/a & n/a & \nfrThreeSonnetRuleExAll & \nfrThreeSonnetRuleExNone & \nfrThreeSonnetRuleExDir \\
+Haiku, rule & n/a & n/a & n/a & n/a & \nfrThreeHaikuRuleAll & \nfrThreeHaikuRuleNone & \nfrThreeHaikuRuleDir \\
+\midrule
+\rf{Target rule} & \rf{\nfrRuleW} & \rf{n/a} & \rf{\nfrRulePairW} & \rf{n/a} & \rf{n/a} & \rf{n/a} & \rf{n/a} \\
+\rf{Always none} & \rf{n/a} & \rf{n/a} & \rf{n/a} & \rf{n/a} & \rf{\nfrThreeNoneAll} & \rf{\nfrThreeNoneNone} & \rf{\nfrThreeNoneDir} \\
+\bottomrule
+\end{tabular}
+\caption{Frontier models closed-book on samples of the UK Biobank test, in the test set's option order. ``Pair'' is pair-balanced accuracy (50 for a fixed semantic choice per group). ``None'' and ``dir.'' are accuracy on questions whose answer is ``no clear difference'' and on those whose answer is a direction. With ``rule'' the prompt states how answers are defined, and with ``8 solved'' it also shows eight solved training questions. The trained 7B row is the mean of two seeds.}
+\label{tab:frontier}
+\end{table}
+On the forced choice Sonnet is ahead of the trained 7B model on two-entity questions (\nfrDiffSonnetSftX{} \ci{\nfrDiffSonnetSftXLo}{\nfrDiffSonnetSftXHi}) and not detectably on two-target ones (\nfrDiffSonnetSftW{} \ci{\nfrDiffSonnetSftWLo}{\nfrDiffSonnetSftWHi}, with \nfrFcClustersXN{} and \nfrFcClustersWN{} entity clusters resampled), and ahead of Haiku on both (\nfrDiffSonnetHaikuX, \nfrDiffSonnetHaikuW). Much of the entity knowledge that post-training puts into a 7B model is knowledge a frontier model already has.
+Closed-book, Sonnet picks a side on almost every question whose answer is ``no clear difference'', and Haiku on most.
+Told the rule, Sonnet answers ``no clear difference'' correctly on \nfrThreeSonnetRuleNone\% of those questions (\nfrGainRuleVsAskedNone{} points \ci{\nfrGainRuleVsAskedNoneLo}{\nfrGainRuleVsAskedNoneHi}) at a cost of \nfrGainRuleVsAskedDir{} \ci{\nfrGainRuleVsAskedDirLo}{\nfrGainRuleVsAskedDirHi} on directional ones, and the solved examples add \nfrGainRuleExVsRuleAll{} \ci{\nfrGainRuleExVsRuleAllLo}{\nfrGainRuleExVsRuleAllHi} overall.
+With both, Sonnet's three-option accuracy does not clearly differ from the trained 7B model's (difference \nfrGainRuleExVsSftAll{} \ci{\nfrGainRuleExVsSftAllLo}{\nfrGainRuleExVsSftAllHi}, with \nfrRuleClustersN{} entity clusters resampled), but the balance differs, with \nfrGainRuleExVsSftNone{} \ci{\nfrGainRuleExVsSftNoneLo}{\nfrGainRuleExVsSftNoneHi} on ``no clear difference'' and \nfrGainRuleExVsSftDir{} \ci{\nfrGainRuleExVsSftDirLo}{\nfrGainRuleExVsSftDirHi} on directions.
+Haiku, given the rule, gains on questions without a difference but loses on directions (\nfrThreeHaikuRuleDir).
+
+\paragraph{The same prompt for the open model.}
+Table~\ref{tab:icl} gives the untrained Qwen2.5-7B the same rule, and the rule with the same eight solved questions, on the whole UK Biobank comparison test (both forms, every core question), scored like the trained model.
+Neither prompt brings it near the trained model. Three-option accuracy changes by \niclGainThreeRuleexVsBaseOne{} \ci{\niclGainThreeRuleexVsBaseOneLo}{\niclGainThreeRuleexVsBaseOneHi} and \niclGainThreeRuleexVsBaseTwo{} \ci{\niclGainThreeRuleexVsBaseTwoLo}{\niclGainThreeRuleexVsBaseTwoHi} with examples, and the post-trained model exceeds the prompted model by \niclGainThreeSftVsRuleexOne{} \ci{\niclGainThreeSftVsRuleexOneLo}{\niclGainThreeSftVsRuleexOneHi} and \niclGainThreeSftVsRuleexTwo{} \ci{\niclGainThreeSftVsRuleexTwoLo}{\niclGainThreeSftVsRuleexTwoHi}.
+With the rule alone the 7B model says ``no clear difference'' more often (\niclNoneBaseOne\% $\rightarrow$ \niclNoneRuleOne\% of two-target questions) but not on the right questions.
+Retrieving the eight most similar solved training questions instead (same family and form, shared targets first, then the closest entity names by character trigrams) helps a little more, but the post-trained model still exceeds that prompt by \niclGainThreeSftVsRetrOne{} \ci{\niclGainThreeSftVsRetrOneLo}{\niclGainThreeSftVsRetrOneHi} and \niclGainThreeSftVsRetrTwo{} \ci{\niclGainThreeSftVsRetrTwoLo}{\niclGainThreeSftVsRetrTwoHi} in three-option accuracy and by \niclGainBalSftVsRetrOne{} \ci{\niclGainBalSftVsRetrOneLo}{\niclGainBalSftVsRetrOneHi} and \niclGainBalSftVsRetrTwo{} \ci{\niclGainBalSftVsRetrTwoLo}{\niclGainBalSftVsRetrTwoHi} in pair-balanced accuracy. Test entities never occur in training, so retrieval can bring the same targets and similar entities, not the entity asked about.
+The larger untrained model comes closer. With the rule and eight solved questions Qwen2.5-14B stays behind the trained 7B model in three-option accuracy (\niclGainThreeSftVsRuleexFourteenOne{} \ci{\niclGainThreeSftVsRuleexFourteenOneLo}{\niclGainThreeSftVsRuleexFourteenOneHi} and \niclGainThreeSftVsRuleexFourteenTwo{} \ci{\niclGainThreeSftVsRuleexFourteenTwoLo}{\niclGainThreeSftVsRuleexFourteenTwoHi}), but in pair-balanced accuracy the trained model's lead is not clear (\niclGainBalSftVsRuleexFourteenOne{} \ci{\niclGainBalSftVsRuleexFourteenOneLo}{\niclGainBalSftVsRuleexFourteenOneHi} and \niclGainBalSftVsRuleexFourteenTwo{} \ci{\niclGainBalSftVsRuleexFourteenTwoLo}{\niclGainBalSftVsRuleexFourteenTwoHi}).
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.3pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Two targets} & \multicolumn{3}{c}{Two entities} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Qwen2.5 & forced & pair & 3 opt. & forced & pair & 3 opt. \\
+\midrule
+7B, untrained & \niclFcBaseOne & \niclBalBaseOne & \niclThreeBaseOne & \niclFcBaseTwo & \niclBalBaseTwo & \niclThreeBaseTwo \\
+\quad + rule & \niclFcRuleOne & \niclBalRuleOne & \niclThreeRuleOne & \niclFcRuleTwo & \niclBalRuleTwo & \niclThreeRuleTwo \\
+\quad + rule, 8 solved & \niclFcRuleexOne & \niclBalRuleexOne & \niclThreeRuleexOne & \niclFcRuleexTwo & \niclBalRuleexTwo & \niclThreeRuleexTwo \\
+\quad + rule, 8 similar & \niclFcRetrOne & \niclBalRetrOne & \niclThreeRetrOne & \niclFcRetrTwo & \niclBalRetrTwo & \niclThreeRetrTwo \\
+\ours 7B, trained, no rule & \textbf{\niclFcSftOne} & \textbf{\niclBalSftOne} & \textbf{\niclThreeSftOne} & \textbf{\niclFcSftTwo} & \textbf{\niclBalSftTwo} & \textbf{\niclThreeSftTwo} \\
+\addlinespace
+14B, untrained & \niclFcBaseFourteenOne & \niclBalBaseFourteenOne & \niclThreeBaseFourteenOne & \niclFcBaseFourteenTwo & \niclBalBaseFourteenTwo & \niclThreeBaseFourteenTwo \\
+\quad + rule, 8 solved & \niclFcRuleexFourteenOne & \niclBalRuleexFourteenOne & \niclThreeRuleexFourteenOne & \niclFcRuleexFourteenTwo & \niclBalRuleexFourteenTwo & \niclThreeRuleexFourteenTwo \\
+\bottomrule
+\end{tabular}
+\caption{Prompting instead of training (whole UK Biobank comparison test). ``8 solved'' are random training questions of the same family and form, and ``8 similar'' the most similar by shared targets and entity names. ``Forced'' is forced choice (chance 50, target rule \nfcRuleUkbW{} on two targets), ``pair'' is pair-balanced accuracy (fixed semantic choice 50) and ``3 opt.'' is three-option accuracy. The trained row is the mean of two seeds, and bold marks the best 7B row.}
+\label{tab:icl}
+\end{table}
+
+\section{All of Us Details}
+\label{app:aou}
+\paragraph{Bank and training.}
+The All of Us bank has \naouTrainN{} training, \naouValN{} validation and \naouTestN{} test questions, and the test set holds \naouTestPickN{} pick questions (\naouTestPickGroupsN{} disease or drug groups), \naouTestPairN{} pair questions and \naouTestNumN{} number questions.
+Five kinds of question are asked. They are target genetics (a variant in a drug target as a natural experiment), subtyping (subtypes of a condition, their complications and best drugs), chained questions (the riskiest subtype, then its best drug), trajectory (the best predictor of progression, the earliest biomarker deviation before a diagnosis, the drug class that moves a biomarker most, the biomarker a drug class moves most) and repurposing (two drug classes in an active-comparator new-user design).
+A number counts as correct within 0.10 on log ratios, 0.05 on log per-allele ratios, 0.03 SD and one percentile point.
+The three entity-blind reference rules are learned from training questions, and the text similarity is fitted on training questions only. Where one reference is reported it is the best of the three on the test set, which favours the reference. They are each option's win rate in its family, the answers of the 25 training questions with the most similar text, and the same neighbours, each re-read in the direction the test question asks (highest or lowest, inferred from its neighbours and right on \naouCritAgree\%).
+AoU-only models are trained for one epoch on the training questions with the settings of Appendix~\ref{app:training}.
+The joint model is trained for one epoch on the UK Biobank and MIMIC-IV comparison questions of the main post-trained model, included twice (its two epochs), together with the AoU training questions, shuffled, and the MIMIC-IV + AoU model uses the same mix without the UK Biobank questions.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pt2_aou_ablation.pdf}
+\caption{All of Us ablations. (a) Pair-balanced accuracy of every training seed on the other cohorts. Black ticks are means over seeds and grey bars the untrained model. AoU-only seeds that are equally accurate on AoU differ widely elsewhere, while seeds trained on more than one cohort agree. (b) Leaving one kind of question out of AoU training, as the share of the full model's gain recovered on the held-out kind (bars are means over seeds, dots are seeds) and on the kinds kept (ticks). (c) AoU pick accuracy after training on UK Biobank and MIMIC-IV questions (one or seven UK Biobank families at \ncountVarietyN{} questions, the main training set, twice that set, and RL after it) against training on AoU questions. The numbers at the right are gains over the untrained model, green with \upm{} when the 95\% interval excludes zero and grey when it includes it.}
+\label{fig:aou-ablation}
+\end{figure*}
+
+\paragraph{Per family.}
+Table~\ref{tab:aou-family} breaks the test set down by family.
+Where an entity-blind rule is already near perfect (best predictor of progression, drug class bending a biomarker, biomarker a drug moves most, chained questions) training has little to add, and the gains are concentrated where the rules fail, such as the earliest biomarker deviation and subtype-specific complications.
+On per-allele numbers the null answer (no effect) beats every model, because few variant effects are clearly non-zero, as in UK Biobank (Limitations).
+Choosing the best of the three rules separately in every family gives \naouRefPickFamBest{} on pick, \naouRefPairFamBest{} on pair and \naouRefNumFamBest{} on number questions (AoU-only model \naouAouPick, \naouAouPair, \naouAouNum). On numbers the model is barely above this reference.
+In the \naouHardPickFamsN{} pick families where no rule reaches 95 (\naouHardPickN{} questions) the best rule per family scores \naouHardPickBest, the untrained model \naouHardPickBase{} and the AoU-only model \naouHardPickAou. In the \naouHardPairFamsN{} such pair families (\naouHardPairN) the scores are \naouHardPairBest, \naouHardPairBase{} and \naouHardPairAou.
+Trained on inverted AoU answers, the model falls to \naouInvPick{} on pick and \naouInvPair{} on pair questions about groups it never saw. Inside AoU too, training moves answers toward the training answers.
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{3.9cm}lrrrrrrr@{}}
+\toprule
+ & Question & Design & $n$ & Chance & Best rule & Untrained & UKB+MIMIC & AoU & All three \\
+\midrule
+\input{generated/aou_family}
+\end{tabular}
+\caption{All of Us test accuracy (\%) by family (families with at least 20 test questions). ``Best rule'' is the best of the three entity-blind rules of Section~\ref{sec:setup} for choices, and of the null answer, the typical value and the nearest training answers for numbers. Model columns are means over seeds, and ``All three'' is trained on UK Biobank, MIMIC-IV and AoU questions. References are grey and the best trained model of the row is bold.}
+\label{tab:aou-family}
+\end{table*}
+
+\paragraph{Seeds and format.}
+Table~\ref{tab:aou-transfer} and Figure~\ref{fig:aou-ablation}a give every training set on the other cohorts.
+AoU-only seeds reach the same AoU accuracy (\naouAouPickMin{} to \naouAouPickMax{} on pick questions) but each fails on a different set elsewhere.
+Showing AoU choice questions with option letters, as in UK Biobank and MIMIC-IV, does not remove this dependence on the seed (row ``letters'').
+Training sets that contain two cohorts do not show it. The joint seeds span \ncohJointUkbWMin{} to \ncohJointUkbWMax{} on UK Biobank two-target comparisons, the AoU-only seeds \ncohAouUkbWMin{} to \ncohAouUkbWMax.
+A third of the AoU training questions, trained for two epochs, costs \naouGainSubfourteenVsAouPick{} points on pick and \naouGainSubfourteenVsAouPair{} on pair questions.
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{1.7pt}
+\resizebox{\textwidth}{!}{% the ranges are written with ``to'' (2026-12-12), which made the table 31 pt too wide at full size
+\begin{tabular}{@{}lrcccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{UK Biobank} & \multicolumn{2}{c}{MIMIC-IV} & \multicolumn{2}{c}{FinnGen} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+Training set & Seeds & 2 targ. & 2 ent. & 2 targ. & 2 ent. & 1 prior & 1 outcome \\
+\midrule
+\input{generated/aou_transfer}
+\end{tabular}}
+\caption{Pair-balanced accuracy (\%, where a fixed semantic choice per group scores 50) on the other cohorts, as the mean over seeds with the range over seeds in brackets. Marks show a difference from the untrained model whose 95\% interval lies above zero (\upm), below zero (\dnm) or includes it (\samem). ``Inverted'' is trained on the same questions with the opposite answer, ``letters'' has AoU choice questions answered with option letters, ``1/3'' is a third of the AoU questions for two epochs, and ``All three'' is UK Biobank, MIMIC-IV and AoU.}
+\label{tab:aou-transfer}
+\end{table*}
+
+\paragraph{Population-specific training.}
+The shared questions are the UK Biobank within-entity, cross-entity and group (effect-modification) comparison questions that the All of Us export re-estimated with the same entities, rule and split. Their text is identical and only the verdict can differ, and the verdicts agree on \npsAgreeAll\% of the \npsTestSharedN{} shared test questions.
+The paired training files hold the same \npsTrainN{} rows in the same order and differ only in the \npsTrainDiffN{} answers where the cohorts disagree, and training uses the settings of Appendix~\ref{app:training} (300 steps).
+Table~\ref{tab:popspec} gives the answers by kind of disagreement.
+We trained the 7B model on the shared training questions with either cohort's answers, and with answers shuffled to keep each cohort's answer shares.
+On the \npsDisN{} test questions whose verdicts differ, AoU training gives the AoU answer \npsDisGapAou{} \ci{\npsDisGapAouLo}{\npsDisGapAouHi} points more often than UK Biobank training, and shuffled answers already move it \npsDisShfGapAou. The part that follows single questions is \npsDisDdLean{} \ci{\npsDisDdLeanLo}{\npsDisDdLeanHi} nats on the answer margin.
+The two true-answer models give different answers that each match their own cohort on \npsDisBothTrue\% of the \npsDisN{} disagreement questions, against \npsDisBothShf\% for the shuffled pair.
+On the UK Biobank test sets the AoU-answer model scores \npsUkbTestAouWithin, \npsUkbTestAouCross{} and \npsUkbTestAouSub{} (within, cross, group) against \npsUkbTestUkbWithin, \npsUkbTestUkbCross{} and \npsUkbTestUkbSub{} for the UK Biobank-answer model. On the \npsAouOnlyN{} AoU test questions that UK Biobank does not have, it gains \npsAouOnlyGapAou{} \ci{\npsAouOnlyGapAouLo}{\npsAouOnlyGapAouHi} points over the UK Biobank-answer model, about what the shuffled pair gains (\npsAouOnlyShfGapAou).
+\input{generated/tab_popspec}
+
+\paragraph{UK Biobank entities in AoU questions.}
+Entities were split within each cohort, so a UK Biobank test entity can appear in AoU training questions.
+By a hand-written list of names, \naovNamedN{} of the \naovEntN{} UK Biobank test entities are named in at least one AoU training question (as an option, outcome or context, including all \naovNamedCondN{} conditions), and \naovGroupN{} are its subject, namely the gene of \naovGroupGeneN{} of the \naovKindGeneN{} variants, \naovGroupDrugN{} of the \naovKindDrugN{} drug classes and \naovGroupCondN{} of the \naovKindCondN{} conditions.
+Table~\ref{tab:aou-overlap} splits the UK Biobank test comparisons by the second criterion, because the first leaves almost no question unexposed.
+We find no clear difference in gain between the exposed and unexposed subsets, for models trained with or without AoU questions (exposed minus unexposed on two targets, MIMIC + AoU \naovGainUkbWMimicaou{} \ci{\naovGainUkbWMimicaouLo}{\naovGainUkbWMimicaouHi}, all three cohorts \naovGainUkbWJoint{} \ci{\naovGainUkbWJointLo}{\naovGainUkbWJointHi}, UKB + MIMIC \naovGainUkbWUkbmimic{} \ci{\naovGainUkbWUkbmimicLo}{\naovGainUkbWUkbmimicHi}, and on two entities \naovGainUkbXMimicaou, \naovGainUkbXJoint{} and \naovGainUkbXUkbmimic, all intervals including zero).
+These wide intervals do not exclude a contribution from overlapping entities. In the strict sense, these UK Biobank entities are unseen only by models trained without AoU.
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{2 targ.} & \multicolumn{2}{c}{2 ent.} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Subject of an AoU question & yes & no & yes & no \\
+\midrule
+Questions & \naovUkbWExpN & \naovUkbWNotN & \naovUkbXExpN & \naovUkbXNotN \\
+\rf{Untrained} & \rf{\naovUkbWExpBase} & \rf{\naovUkbWNotBase} & \rf{\naovUkbXExpBase} & \rf{\naovUkbXNotBase} \\
+UKB + MIMIC & \naovUkbWExpUkbmimic & \naovUkbWNotUkbmimic & \naovUkbXExpUkbmimic & \naovUkbXNotUkbmimic \\
+MIMIC + AoU & \naovUkbWExpMimicaou & \naovUkbWNotMimicaou & \naovUkbXExpMimicaou & \naovUkbXNotMimicaou \\
+All three & \naovUkbWExpJoint & \naovUkbWNotJoint & \naovUkbXExpJoint & \naovUkbXNotJoint \\
+\bottomrule
+\end{tabular}
+\caption{Forced choice (\%, directional truths, original option order) on UK Biobank test comparisons, split by whether an entity of the question is the subject of an AoU training question. Seed means.}
+\label{tab:aou-overlap}
+\end{table}
+
+\paragraph{Leaving one kind out.}
+Each run removes one kind from AoU training and is tested on all kinds (Figure~\ref{fig:aou-ablation}b).
+The kinds that are kept stay at \nlokoPctKeptMin\% or more of the full model's gain, and the held-out kind recovers \nlokoPctHeldMin{} to \nlokoPctHeldMax\% for subtyping and trajectory.
+Removing only the early-sign choice questions, while their number questions on the same quantities stay, recovers \nlokoPctTPtwoOnly\% of the gain on early-sign pick questions, while removing every trajectory question leaves \nlokoTPtwoFamSzero{} and \nlokoTPtwoFamSone{} (untrained \naouFamTPtwoBase). A number question about a quantity teaches the choice question about it.
+Without repurposing questions, repurposing pairs fall from \nlokoRPoneBase{} to \nlokoRPoneRun, below chance. The model then picks the outcome with the higher hazard ratio, the opposite of what the question asks.
+
+\section{Answer Budget and Question Selection}
+\label{app:acq}
+
+\paragraph{Question.}
+Each cohort answer has a cost, because it is one more released statistic. We therefore ask how accuracy on unseen entities grows with the number of answers, and whether choosing the answers by what the model gets wrong reaches a given accuracy with fewer of them.
+
+\paragraph{Setting.}
+The pool holds \nacqPoolN{} comparison questions about training entities in \nacqTypesN{} question types. A type is defined by rule as the operator of the question, whether it asks for the stronger or the weaker effect, and the effect table.
+A run requests answers in rounds. After each round the base model is trained from scratch on all answers released so far and is scored on \nacqTestN{} directional questions about validation entities, which the development of the selection rules never touched.
+The score is forced choice between the two directions, averaged over the \nacqScoredTypesN{} types with enough validation questions.
+
+\paragraph{Selection rules.}
+Random draws take questions from the pool as they come, so frequent types dominate.
+Equal per type gives every type the same number of answers.
+The deficit rule follows a test-then-train loop. Every released answer is first compared with the closed-book answer of the current model, and the next answers go to types in proportion to their squared error rate, with one fifth spread equally.
+The belief-gap rule changes the draw inside a type. It prefers questions whose options the model picks at a rate that differs from the rate at which released answers favour them.
+The last rule uses the two reward signals of HBO \citep{hbo2025} on released answers. Across types it is the norm of the loss gradient, which we compute at the output layer only, and inside a type it is the ratio of current to initial perplexity, which we compute per option label. It is not an implementation of that method, which learns its sampling policy with policy gradients during one training run on data that are already labelled, and groups the examples of a dataset by difficulty.
+
+\paragraph{Pre-registration.}
+Two experiments were registered before any of their runs was scored. Each fixes the rules, \nacqSeedsN{} training seeds per rule, the score, and \nacqPrimN{} primary comparisons against equal per type with Holm correction.
+The first has \nacqGridRoundsN{} rounds of \nacqGridBatchN{} answers and \nacqGridStepsN{} training steps per round. The second has \nacqSmallRoundsN{} rounds of \nacqSmallBatchN{} answers and as many training steps as released answers.
+The evaluation script gained a check on reused outputs after the first registration and before its first run, which an amendment records.
+Earlier development runs on test entities had suggested a gain for the belief-gap rule from a single seed, and we do not report them as evidence.
+
+\input{generated/tab_acq}
+
+\paragraph{No rule improves on equal coverage.}
+Table~\ref{tab:acq} gives both experiments. No primary comparison is supported.
+The differences from equal per type lie between \nacqSmallPrimMin{} and \nacqSmallPrimMax{} points with the small budget and between \nacqGridPrimMin{} and \nacqGridPrimMax{} with the larger one, and every interval includes zero.
+Equal per type is above random draws with \nacqSmallBatchN{} to \nacqSmallMaxN{} answers (\nacqSmallBalVsProp{} \ci{\nacqSmallBalVsPropLo}{\nacqSmallBalVsPropHi}, a secondary comparison), and we detect no difference with \nacqGridBatchN{} to \nacqGridMaxN{} answers (\nacqGridBalVsProp{} \ci{\nacqGridBalVsPropLo}{\nacqGridBalVsPropHi}).
+This agrees with the report that methods for mixing data sources do not consistently beat stratified sampling \citep{aioli2024}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/pt2_acq.pdf}
+\caption{Accuracy on validation entities against the number of cohort answers used in training (Qwen2.5-7B, \nacqSeedsN{} seeds per point). Hollow markers come from the experiment with \nacqSmallBatchN{} answers per round and solid markers from the one with \nacqGridBatchN. Percentages give the share of the gain of the full pool over the untrained model.}
+\label{fig:acq}
+\end{figure}
+
+\paragraph{Answer budget.}
+Figure~\ref{fig:acq} places the two simplest rules between two references on the same validation questions. The untrained model scores \nacqBase{} and a model trained on all \nacqPoolN{} pool answers scores \nacqFull{} (\nacqSeedsN{} seeds, \nacqFullStepsN{} steps).
+With equal numbers per type, \nacqSmallBatchN{} answers reach \nacqShareBalSixty\% of that gain, 120 reach \nacqShareBalOneTwenty\%, 300 reach \nacqShareBalThreeHundred\% and \nacqGridMaxN{} reach \nacqShareBalTwelveHundred\% \ci{\nacqShareBalTwelveHundredLo}{\nacqShareBalTwelveHundredHi}.
+Random draws reach \nacqSharePropOneTwenty\% with 120 answers and \nacqSharePropTwelveHundred\% with \nacqGridMaxN.
+So covering every type matters while answers are scarce, and \nacqGridMaxN{} answers, which are \nacqPoolPctTwelve\% of the pool, recover most of the gain.
+The full pool remains higher by \nacqFullVsBalTwelve{} points \ci{\nacqFullVsBalTwelveLo}{\nacqFullVsBalTwelveHi}.
+The two references were computed after both experiments had been reported and are descriptive.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/pt2_scale.pdf}
+\caption{Accuracy on unseen entities against the number of cohort questions used in training, with \nsclStepsN{} training steps at every size (Qwen2.5-7B, \nsclSeedsN{} seeds per point, logarithmic scale from 450). Zero is the untrained model. Hollow markers are trained on the whole pool with permuted answers.}
+\label{fig:scale}
+\end{figure}
+
+\input{generated/tab_scale}
+
+\paragraph{Number of questions at fixed compute.}
+The curve above changes the number of answers and the number of training steps together. A third pre-registered experiment holds training at \nsclStepsN{} steps and changes only the number of distinct questions, from 450 to the whole pool. The subsets are nested and keep the mix of question types of the pool. It has \nsclRunsN{} runs, with \nsclSeedsN{} seeds per size and \nsclCtlSeedsN{} for a control with permuted answers.
+Accuracy on unseen entities rises at every size (Figure~\ref{fig:scale}, Table~\ref{tab:scale}). The whole pool is above 900 questions by \nsclValAllVsS{} points \ci{\nsclValAllVsSLo}{\nsclValAllVsSHi} on validation entities, the first primary comparison, and by \nsclTestAllVsS{} \ci{\nsclTestAllVsSLo}{\nsclTestAllVsSHi} on test entities. With permuted answers the whole pool stays at chance (\nsclValPerm{} and \nsclTestPerm).
+The returns diminish. One doubling adds \nsclValSlopeEarly{} points up to 1,800 questions and \nsclValSlopeLate{} from there on validation entities (difference \nsclValSlopeDiff{} \ci{\nsclValSlopeDiffLo}{\nsclValSlopeDiffHi}), and \nsclTestSlopeEarly{} and \nsclTestSlopeLate{} on test entities, where this difference is not resolved (\nsclTestSlopeDiff{} \ci{\nsclTestSlopeDiffLo}{\nsclTestSlopeDiffHi}).
+The second primary comparison, the whole pool against 3,600 questions, is not supported on validation entities (\nsclValAllVsL{} \ci{\nsclValAllVsLLo}{\nsclValAllVsLHi}) and is positive on test entities (\nsclTestAllVsL{} \ci{\nsclTestAllVsLLo}{\nsclTestAllVsLHi}, secondary).
+So 3,600 questions carry \nsclValShareL\% of the gain of the whole pool on validation entities and \nsclTestShareL\% on test entities.
+The gain from 900 questions to the whole pool is largest for effect modification (\nsclValEmAllVsS{} and \nsclTestEmAllVsS{} points), where the entity-blind rule already scores \nsclValEmRule{} and \nsclTestEmRule{} and much of the gain is therefore a general rule, and smallest for comparisons of two entities (\nsclValTwoAllVsS{} and \nsclTestTwoAllVsS, the latter with an interval that includes zero).
+Two limits apply. At fixed steps a small set is repeated more often, \nsclPassSmall{} passes with 450 questions and \nsclPassAll{} with the whole pool, so part of the difference can be overfitting of small sets. And every size uses the same training entities, so the curve says nothing about what questions on new entities or from new cohorts would add.
+
+\paragraph{Selection by perplexity.}
+A further set of development runs treats the pool as fully labelled, as HBO does, and draws questions inside a type by the perplexity of the cohort answer under the current model (Table~\ref{tab:acq-ppl}).
+No rule is above uniform draws. Taking the highest perplexity first costs \nacqPplHigh{} points \ci{\nacqPplHighLo}{\nacqPplHighHi} and the lowest first \nacqPplLow{} \ci{\nacqPplLowLo}{\nacqPplLowHi}.
+The reason shows after the first 300 questions of the proportional rule, which scores \nacqPplSoftROne{} against \nacqPplBalROne{} for uniform draws.
+It gains on effect modification, where the untrained model is wrong (\nacqPplSoftEm{} against \nacqPplBalEm), and loses on comparisons of two entities that ask for the stronger effect, where the untrained model is right (\nacqPplSoftTwoStr{} against \nacqPplBalTwoStr).
+It falls below the untrained model on \nacqPplSoftBelowN{} of \nacqTypesN{} types, against \nacqPplBalBelowN{} for uniform draws.
+Where the prior of the model is right, the questions with high perplexity are the exceptions, and training on them alone turns a correct rule around.
+Restricting perplexity draws to types the model gets wrong removes the loss and leaves no gain.
+One likely reason why every selection signal fades is that the pool is soon learned. In the run that restricts perplexity draws, the error of the current model on directional pool questions falls from \nacqPoolErrZero\% before training to \nacqPoolErrOne\%, \nacqPoolErrTwo\% and \nacqPoolErrThree\% after one, two and three rounds.
+What remains is the gap to unseen entities, which a signal computed on the pool cannot see.
+
+\input{generated/tab_peg}
+
+\paragraph{Perplexity on held-out entities and evidence targets.}
+A fourth pre-registered experiment acts on that gap with two changes to training.
+The first decides where questions are written. The released effects of the training entities answer \npegUniCmpQN{} comparison questions, of which the pool holds \npegPoolCmpQN, so a training set can be written from the table. A \emph{pattern} is a question type together with the target, entity or modifier that the question holds fixed (\npegPatternsN{} patterns). Probe models trained on one half of the training entities answer questions about the other half, and the mean negative log probability of the cohort direction gives the perplexity $u(z)$ of a pattern $z$ on entities the model has not seen. Questions are written with shares proportional to $u(z)^2$, with \npegFloorPct\% spread equally, and are drawn at random inside a pattern.
+The second decides what is learned. A contrast $d$ with standard error $s$ defines the belief $q=\big(P(D>m),\,P(D<-m),\,P(|D|\le m)\big)$ over the three answers, for $D\sim\mathcal{N}(d,s^2)$ and the margin $m$ of the answer rule, and the belief $P(D>0)$ over the two directions. The loss is the cross-entropy to both. On comparisons that the rule decides, the largest share of $q$ is \npegTopBelief{} on average, so this target differs from the answer letter mainly by giving a direction to pairs answered no clear difference.
+
+Table~\ref{tab:peg} crosses the two changes in \npegRunsN{} runs. No primary comparison is supported after Holm correction.
+Both changes together are \npegPrimWhole{} points \ci{\npegPrimWholeLo}{\npegPrimWholeHi} above equal numbers per type from the pool.
+Shares by perplexity change nothing we can detect, neither on the patterns they favour (\npegPrimWhere{} \ci{\npegPrimWhereLo}{\npegPrimWhereHi}) nor on all types (\npegWhereMacro{} \ci{\npegWhereMacroLo}{\npegWhereMacroHi}), and writing from the table with equal shares does not differ from the pool (\npegTableVsPool{} \ci{\npegTableVsPoolLo}{\npegTableVsPoolHi}).
+The evidence belief adds \npegPrimWhat{} points \ci{\npegPrimWhatLo}{\npegPrimWhatHi}, with an adjusted $p$ of \npegPrimWhatP.
+At full size, with \npegFullN{} questions that include pairs the rule leaves undecided, forced choice does not differ from the whole pool (\npegBigDiff{} \ci{\npegBigDiffLo}{\npegBigDiffHi}) and three-option accuracy falls from \npegBigThreePool{} to \npegBigThreeFull{} (\npegBigThree{} \ci{\npegBigThreeLo}{\npegBigThreeHi}).
+
+Because the evidence belief came close, a fifth pre-registered experiment repeats that comparison with the roles of the entities exchanged (\npegSwapRunsN{} runs). Questions are written from the effects of the \npegSwapTrainEntN{} validation and test entities, and the models answer \npegSwapTestN{} directional pool questions about the \npegSwapTestEntN{} training entities, on which no model with this target had been scored.
+The answer letter gives \npegSwapHard, the evidence belief \npegSwapEv, and a control that keeps the direction term only where the letter names a direction \npegSwapCtl{} (untrained \npegSwapBase). The difference of \npegSwapDiff{} points \ci{\npegSwapDiffLo}{\npegSwapDiffHi} is not supported.
+None of the rules tested in this section for choosing, placing or softening cohort answers improves on equal coverage with answer letters. What helps is more questions, with diminishing returns.
+
+\section{What Carries the Gain to Unseen Conditions}
+\label{app:extrap}
+
+\paragraph{Question.}
+A trained model answers questions about conditions for which it saw no cohort answer. One account is that evidence about a training condition passes to unseen conditions that resemble it, through shared comorbidity or shared mechanism. Another is that training teaches a mapping that holds across conditions, which the model applies with what it already knows about the unseen condition.
+We compare the two on questions that set two unseen conditions against each other on one outcome, where a rule that ignores the entities scores 50 by construction.
+
+\paragraph{One number per condition.}
+For each condition we take its general level, the mean absolute log rate ratio over the outcomes of the effect table other than the one in question.
+Picking the condition with the higher general level answers \nexSevTest\% of the questions about test conditions \ci{\nexSevTestLo}{\nexSevTestHi} and \nexSevVal\% of those about validation conditions \ci{\nexSevValLo}{\nexSevValHi}.
+The general level tracks how severe a condition is, with a rank correlation of \nexSevDeath{} with the mortality rate ratio over \nexCondN{} conditions.
+For example, a new diagnosis of heart failure follows type 2 diabetes at a rate ratio of \nexExHfA{} and kidney stones at \nexExHfB, as their general levels of \nexExLevDm{} and \nexExLevKs{} predict.
+The exceptions are specific complications. Diabetic eye disease follows type 2 diabetes at a rate ratio of \nexExEyeA{} and chronic obstructive pulmonary disease at \nexExEyeB, although the second condition has the higher general level (\nexExLevCopd).
+Both examples are test questions chosen for their clinical meaning.
+
+\input{generated/tab_extrap}
+
+\paragraph{Neighbour rules.}
+Table~\ref{tab:extrap} lists rules that answer for an unseen condition from its \nexKN{} nearest training conditions under four notions of nearness.
+Comorbidity is the rate ratio of a new diagnosis of the unseen condition among people with the training condition, which is a cohort answer about the training condition.
+The knowledge graph combines shared genes, pathways and phenotypes and uses no cohort data.
+The name representation is the hidden state of the condition name in the untrained model.
+Random neighbours are the control.
+Comorbid neighbours answer \nexNbComTest\% and \nexNbComVal\% of the questions. Their general level does almost as well without looking at the outcome in question (\nexNbComLevTest\% and \nexNbComLevVal\%), because comorbid conditions are similarly severe (rank correlation of own and neighbour level \nexOwnVsNbTest{} and \nexOwnVsNbVal).
+Neighbours by knowledge graph (\nexNbKgTest\% and \nexNbKgVal\%) and by name representation (\nexNbEmbTest\% and \nexNbEmbVal\%) are far less informative, and comorbidity is almost unrelated to either notion (rank correlations between \nexLinkMin{} and \nexLinkMax).
+
+\paragraph{The trained model does not answer through neighbours.}
+Training on 1,200 answers raises accuracy from \nexAccUntrTest\% to \nexAccTwTest\% on test conditions and from \nexAccUntrVal\% to \nexAccTwVal\% on validation conditions, and training on the whole pool reaches \nexAccFullVal\%.
+In a linear model of the trained model's choice on all rules and the correct answer at once, the correct answer has by far the largest coefficient (\nexChAnsTest{} and \nexChAnsVal{} of 100).
+Comorbid neighbours keep a small coefficient on test conditions (\nexChComTest{} \ci{\nexChComTestLo}{\nexChComTestHi}) and none on validation conditions (\nexChComVal{} \ci{\nexChComValLo}{\nexChComValHi}), and graph and name neighbours have none.
+Where the general level points to the wrong condition (\nexSevWrongTestN{} and \nexSevWrongValN{} questions), the model trained on 1,200 answers is still right in \nexSevWrongTwTest\% and \nexSevWrongTwVal\% of cases, against \nexSevWrongUntrTest\% and \nexSevWrongUntrVal\% before training.
+On these questions it is no more often right when the comorbid neighbours point to the correct answer (\nexSwNbRightTest\% and \nexSwNbRightVal\%) than when they do not (\nexSwNbWrongTest\% and \nexSwNbWrongVal\%).
+
+\paragraph{What training changes.}
+The last columns of Table~\ref{tab:extrap} compare how often a model picks each unseen condition with how often the cohort answers favour it.
+Training moves this ranking towards the cohort's, from \nexRankUntrVal{} to \nexRankTwVal{} on validation conditions and to \nexRankFullVal{} with the whole pool, although the model saw no answer about these conditions.
+Answers permuted inside a question type do not have this effect (\nexRankPermVal).
+Answers permuted among questions that name the same two options keep how often one option wins against the other and remove everything else. They do almost as well as the true answers on test conditions (\nexRankKeepTest{} against \nexRankTwTest).
+So the model needs true answers, and what it takes from them is mostly the general level of each training condition.
+
+\paragraph{Questions about one condition.}
+Questions that ask which of two outcomes one unseen condition affects more behave differently.
+The majority answer of all training conditions is right for \nexOneMajTest\% and \nexOneMajVal\% of them, so most of these answers follow a rule about outcomes that all conditions share.
+The remaining \nexOneExcTest\% and \nexOneExcVal\% are exceptions, on which that rule is wrong by construction.
+The model trained on 1,200 answers is right on \nexOneExcTwTest\% and \nexOneExcTwVal\% of the exceptions and the model trained on the whole pool on \nexOneExcFullVal\%, against \nexOneExcPermVal\% for the permuted control.
+
+\paragraph{The prior holds part of the ranking.}
+We ask the untrained model in plain words which of two conditions leaves adults in worse general health, with no cohort statistic in the question.
+Read as answers to the cohort questions, these replies are right for \nexPlainTest\% of \nexPriorTestN{} test questions \ci{\nexPlainTestLo}{\nexPlainTestHi} and \nexPlainVal\% of \nexPriorValN{} validation questions \ci{\nexPlainValLo}{\nexPlainValHi}.
+The same model answers the cohort questions themselves less well (\nexUntrCohTest\% and \nexUntrCohVal\%), a difference of \nexPlainGainTest{} points \ci{\nexPlainGainTestLo}{\nexPlainGainTestHi} and \nexPlainGainVal{} points \ci{\nexPlainGainValLo}{\nexPlainGainValHi}.
+The untrained model thus knows part of the ordering and does not bring it to the cohort question.
+The trained model goes beyond this prior, since it scores higher overall and is right on most questions where the general level fails.
+
+\paragraph{Interventions.}
+Four pre-registered experiments change what \nexBudgetN{} training answers are about while the number of answers per question type stays fixed (Table~\ref{tab:extrap-int}).
+Evidence about the comorbid neighbours of the questioned conditions does not help more than evidence about the neighbours of other conditions (\nexNbS{} points \ci{\nexNbSLo}{\nexNbSHi}).
+Evidence about every training condition is not clearly better than evidence about eight of them (\nexDivPrim{} \ci{\nexDivPrimLo}{\nexDivPrimHi}), and eight conditions already reach \nexDivFew\% against \nexUntrCohVal\% before training.
+In that experiment the arm with \nexDivMidCondN{} conditions was the highest in each of \nexDivSeedsN{} seeds (\nexDivMidAll{} over all conditions, \ci{\nexDivMidAllLo}{\nexDivMidAllHi}), a contrast we had not planned.
+A replication registered with this contrast as its primary comparison and \nexDepSeedsN{} new seeds finds no difference, \nexDepTwo{} \ci{\nexDepTwoLo}{\nexDepTwoHi} on two-condition questions and \nexDepMacro{} \ci{\nexDepMacroLo}{\nexDepMacroHi} over all question types.
+With \nexDepCurveSeedsN{} seeds each, evidence about 12, 24, 40 and all conditions scores \nexDepCurveTwelve\%, \nexDepCurveTwentyFour\%, \nexDepCurveForty\% and \nexDepCurveAll\% with overlapping intervals.
+Evidence does carry along outcomes. A model trained on answers about one half of the outcomes answers questions on that half better than a model trained on the other half (\nexDirS{} \ci{\nexDirSLo}{\nexDirSHi}). The effect sits in questions about one condition (\nexDirOne{} \ci{\nexDirOneLo}{\nexDirOneHi}) and is absent in comparisons of two entities (\nexDirTwo{} \ci{\nexDirTwoLo}{\nexDirTwoHi}).
+Directing the evidence does not beat undirected evidence on its own half (\nexDirG{} \ci{\nexDirGLo}{\nexDirGHi}), the half without evidence changes by \nexDirCost{} points \ci{\nexDirCostLo}{\nexDirCostHi}, and a greedy cover of all outcomes is no better than undirected draws (\nexDirK{} \ci{\nexDirKLo}{\nexDirKHi}).
+An outcome therefore has to be covered, and extra answers about it add nothing we can detect.
+
+\paragraph{Reading and limits.}
+Most answers to these comparison questions follow from two regularities of low dimension, a general level per condition and a rule about outcomes.
+We read the results as showing that training teaches how these regularities look in the cohort, and that the model applies them to an unseen condition through its own knowledge of that condition.
+Evidence about similar conditions is not needed, and the number of training conditions the evidence covers made no detectable difference in the registered comparisons.
+This reading rests on observational analyses of \nexClTestN{} and \nexClValN{} entity clusters and on conditions only, since the unseen drug classes and variants are too few to compare neighbour rules.
+A linear probe that reads the general level from the representation of the condition name is at the level of its permutation control before training (\nexProbeBase{} against \nexProbeBasePerm) and weak after training on the whole pool (\nexProbeFull{} against \nexProbeFullPerm), so we do not know how the mapping is implemented.
+The neighbour analyses were developed on test conditions and repeated unchanged on validation conditions, and only the experiments of Table~\ref{tab:extrap-int} were pre-registered.
+
+\section{Paired Questions about a Group of People}
+\label{app:context}
+\paragraph{Bank.}
+A cell is one effect of an entity on a target inside one group of people, with an estimate and a standard error in both held-out regions. Groups come from \ncxGroupingsN{} grouping variables (sex, age 60, current smoking, obesity, diabetes, statin use, blood-pressure medication, prior atherosclerotic cardiovascular disease, chronic kidney disease, hypertension, C-reactive protein above 2 mg/L, a coronary polygenic score and APOE e4), and the answer rules of Section~\ref{sec:setting} are applied inside the group.
+A question names an entity and one group, and its twin asks the same inside the other group of the same variable. Four forms are used. They ask which of three targets has the strongest effect inside the group, which of two targets has the stronger effect or whether there is no clear difference, in which band the rate ratio of a later diagnosis lies (above 2, between 1.2 and 2, not clearly raised), and whether the cohort shows the effect inside the group at all.
+A pair is a \emph{flip} pair when the two verified answers differ and a \emph{stable} pair when they agree. All \ncxFlipN{} flip pairs of validation and test entities are kept (\ncxEntN{} entities in \ncxClustersN{} clusters, \ncxCondPct\% of the questions about conditions), with the same number of stable pairs per form, drawn in a fixed hash order, first from the same entity, family and grouping variable.
+An answer that ignores the group is right on at most one question of a flip pair, and an answer that always changes with the group fails every stable pair. The score is \emph{pair accuracy}, both questions right, and the \emph{balanced} score is its mean over flip and stable pairs.
+
+One flip pair asks how much more often people with ischaemic heart disease are newly diagnosed with type 2 diabetes, which bears on whom to screen among coronary patients. The rate ratio is \ncxExRrCkd{} among people with chronic kidney disease and \ncxExRrNoCkd{} among people without, so the answers are ``raised, but less than twice as high'' and ``more than twice as high''. Sonnet, Haiku and the group rule below give the first answer in both groups, and every seed of the trained model gives both. Such pairs are a minority. Of the \ncxAllSeedsRightN{} flip pairs that every seed answers correctly, the rule misses \ncxAllSeedsRightRuleWrongN.
+
+\paragraph{Training and references.}
+The registered arms train Qwen2.5-7B from the base model on \ncxTrainQN{} group questions about \ncxTrainEntN{} training entities (their flip and stable pairs, with the questions that name both groups or chain two steps, 450 steps, \ncxSeedsN{} seeds), with verified answers or with answers permuted among the questions of the same task. Arms, seeds, steps, the balanced score and its primary comparison (true against permuted answers) were fixed before the first run.
+The \emph{group rule} answers a held-out question with the commonest verified answer of the training questions that share its form, family, grouping variable, targets and group, backing off to coarser templates, and never reads the entity.
+Sonnet and Haiku answer closed-book as in Appendix~\ref{app:frontier}. Two earlier models, Claude Sonnet~4.6 and Haiku~4.5, are asked in the same way. They open most replies with a markdown heading, which is removed before the same strict parser reads the letter. A reply without a readable letter is asked again with the same prompt, up to three calls in all, and counts as wrong if it stays unreadable.
+In a control registered before its calls, Sonnet~5.5 was first told in one paragraph that relative effects are usually weaker in the group with the higher baseline risk and that most answers are the same in both groups. On \ncxHintFlipN{} flip pairs its pair accuracy stayed at \ncxHintFlip{} (\ncxNoHintFlip{} without the paragraph) and on \ncxHintStableN{} stable pairs at \ncxHintStable{} (\ncxNoHintStable), so being told the rule does not make it apply the rule.
+An earlier run on flip pairs alone, with one seed and before the registration, is shown for contrast.
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Pair accuracy} & \multicolumn{4}{c}{By form, flip / stable} & \multicolumn{2}{c}{Answer changed} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}\cmidrule(l){9-10}
+ & Flip & Stable & Balanced & 3 targets & 2 targets & Size band & Evidence & Flip & Stable \\
+\midrule
+\input{generated/tab_context}
+\end{tabular}
+\caption{Paired questions about a group of people, on entities never trained on (\%). Pair accuracy counts a pair when both of its questions are right. Balanced is the mean over flip and stable pairs, with a 95\% interval over entity clusters. The form columns hold \ncxNPick{}, \ncxNCmp, \ncxNSize{} and \ncxNEvid{} pairs of each kind. ``Answer changed'' is the share of pairs answered differently in the two groups. Rows trained on flip and stable pairs are means of \ncxSeedsN{} seeds. $\dagger$ marks single runs made before the registration.}
+\label{tab:context}
+\end{table*}
+
+\input{generated/fig_ctxroc}
+\paragraph{Results.}
+Table~\ref{tab:context} gives every arm. True answers exceed permuted ones by \ncxTrueVsPermBal{} \ci{\ncxTrueVsPermBalLo}{\ncxTrueVsPermBalHi} on the balanced score (single seeds between \ncxTrueBalSeedMin{} and \ncxTrueBalSeedMax, permuted at most \ncxPermBalSeedMax).
+The trained model exceeds the group rule by \ncxTrueVsRuleBal{} \ci{\ncxTrueVsRuleBalLo}{\ncxTrueVsRuleBalHi}, and the gain lies in stable pairs (\ncxTrueVsRuleStable{} \ci{\ncxTrueVsRuleStableLo}{\ncxTrueVsRuleStableHi}), where the rule changes its answer too often and cannot know the entity. On flip pairs it does not exceed the rule (\ncxTrueVsRuleFlip{} \ci{\ncxTrueVsRuleFlipLo}{\ncxTrueVsRuleFlipHi}). On the \ncxRuleWrongN{} flip pairs the rule gets wrong it scores \ncxTrueFlipRuleWrong{} \ci{\ncxTrueFlipRuleWrongLo}{\ncxTrueFlipRuleWrongHi} (permuted answers \ncxPermFlipRuleWrong, Sonnet \ncxSonnetFlipRuleWrong), so some of what it knows there is not in the rule, and on the \ncxRuleRightN{} the rule gets right it scores \ncxTrueFlipRuleRight.
+Trained on flip pairs alone, the model changes its answer on \ncxFlipTrueChgStable\% of stable pairs. Trained on both kinds, it changes \ncxTrueChgFlip\% of flip and \ncxTrueChgStable\% of stable pairs (Sonnet \ncxSonnetChgFlip{} and \ncxSonnetChgStable, the rule \ncxRuleChgFlip{} and \ncxRuleChgStable).
+As an exploratory summary defined after the registration, 50 plus half the difference between these two shares is \ncxTrueWhen{} for the trained model, \ncxRuleWhen{} for the rule (difference \ncxTrueVsRuleWhen{} \ci{\ncxTrueVsRuleWhenLo}{\ncxTrueVsRuleWhenHi}) and \ncxSonnetWhen{} for Sonnet, where 50 means that a model changes its answer as often where the cohort answer does not change as where it does (Figure~\ref{fig:ctxroc}).
+
+\paragraph{Weighting.}
+The balanced score weights flip and stable pairs equally. Among pairs with two decided answers on these entities, \ncxNatStablePct\% are stable (\ncxNatStableMinPct{} to \ncxNatStableMaxPct\% by form) and \ncxNatFlipPct\% are flip pairs. At that share of stable pairs, Sonnet scores \ncxSonnetNat{} and the trained model \ncxTrueNat{} (\ncxTrueVsSonnetNat{} \ci{\ncxTrueVsSonnetNatLo}{\ncxTrueVsSonnetNatHi}), because Sonnet is more often right when the group does not matter (\ncxSonnetStable{} against \ncxTrueStable{} on stable pairs). The trained model is ahead where the group changes the answer, and a model that ignores the group remains the better choice when such cases are rare.
+
+\section{Design Choices and Sensitivity Analyses}
+\label{app:audit}
+This appendix states design choices that affect the answers themselves, and repeats the main scores under stricter alternatives where the stored estimates allow it.
+
+\paragraph{Standard error of a difference.}
+A comparison is the difference of two effects that are estimated separately, and its standard error is $\sqrt{s_A^2+s_B^2}$, which treats the two estimates as independent. The two effects share people (one entity against two outcomes, or two entities against one outcome), so their covariance is not zero. For \nauCovOppN{} of the \nauCovTestN{} UK Biobank test comparisons the two effects have opposite signs, and there a positive covariance would make this standard error too small. We repeat the answer rule with the largest standard error that any covariance allows, $s_A+s_B$. \nauCovRobustPct\% of the test answers are unchanged (\nauCovRobustMinPct\% to \nauCovRobustMaxPct\% by form and kind of answer) and the others become undecided. On the unchanged two-target questions the untrained model scores \nauCovWRobBaseFc{} and the post-trained model \nauCovWRobSftFc{} (\nauCovWAllBaseFc{} and \nauCovWAllSftFc{} on all questions), and on the unchanged two-entity questions \nauCovXRobBaseFc{} and \nauCovXRobSftFc{} (\nauCovXAllBaseFc{} and \nauCovXAllSftFc). The gain from training does not rest on the answers that depend on the independence assumption. A joint estimate of every contrast needs a refit of both effects inside the cohort and was not done.
+
+\paragraph{Time zero in drug effect modification.}
+Drug response is indexed at the first prescription of a class, and effect-modification questions split people by a group recorded at the assessment visit. The first prescription was not required to follow that visit, and \nauEmtBeforePct\% of all first prescriptions in the extract precede it. For part of the starters, groups such as obesity, smoking, diabetes or baseline medication are therefore recorded after treatment began. Sex and genetic groups are not affected. This concerns \nauEmtAffBankN{} of the \nauEmtBankN{} effect-modification questions and \nauEmtAffTestN{} of the \nauEmtTestN{} test questions of Table~\ref{tab:em}. Without them no forced-choice score of that table moves by more than \nauEmtMaxFc{} points and no three-option score by more than \nauEmtMaxThree. The affected cells were not estimated again with prescriptions after the visit only.
+
+\paragraph{Sample in hazard-ratio estimates.}
+The tool that fits a Cox model draws at most \nauCoxCap{} people of a region at random, with a fixed seed, before it excludes prevalent cases and missing values. Hazard ratios in H1 and H2 (\ncountRegionHoneN{} and \ncountRegionHtwoN{} people) were therefore estimated on a random sample of each region. This widens their intervals and leaves more comparisons undecided, and it does not bias the estimates. The stored estimates do not record the number of people and events of each fit. The answers were not estimated again on all people.
+
+\paragraph{Matched non-starters.}
+People who did not start a drug are matched on sex, five-year birth band and a pseudo-index date only. Disease severity, baseline measurements, indication and other drugs are not matched, and parallel trends are not tested. A change after a first prescription is an observational contrast. A model that follows the cohort answer has learned what these records show, which need not be the effect of the drug.
+
+\paragraph{MIMIC-IV follow-up.}
+In MIMIC-IV the first diagnosis date of a patient is the baseline and the last one ends follow-up, and disease-course comparisons use patients with at least two encounter dates. Returning to the hospital is therefore a condition of entry, and the rates are not those of all admitted patients. Death within one year counts recorded deaths, and we did not verify that death records cover a full year after baseline for every patient. The events carry no calendar year, so the coding era is handled only by the screen of Section~\ref{sec:setting}, which uses two heart-failure codes as a proxy for the era.
+
+\paragraph{FinnGen answers.}
+A FinnGen question is kept when the difference of the two public log hazard ratios has $|z|\ge 3$. The practical margin, the threshold $|z|\ge 3.5$ and the agreement across regions of the UK Biobank rule are not applied. Under the UK Biobank thresholds \nauFinBelowN{} of the \nauFinN{} questions would be undecided. On the \nauFinStrictN{} others the untrained model scores \nauFinWStrBaseFc{} and \nauFinXStrBaseFc{} and the model trained on UK Biobank and MIMIC-IV \nauFinWStrUmFc{} and \nauFinXStrUmFc{} (\nauFinWAllBaseFc, \nauFinXAllBaseFc, \nauFinWAllUmFc{} and \nauFinXAllUmFc{} on all questions).
+
+\paragraph{One entity under two names in All of Us.}
+The AoU split is by disease or drug group. One variant in \emph{GIPR} occurred under two group names, as a gene in training and as carrier status in the test set, and one variant in \emph{PNPLA3} likewise in training and validation. The \nauCanAliasTestN{} test questions concerned are removed from every AoU score of this paper. A further \nauCanLinkedPct\% of the test questions name an entity that is related to a training entity under a fixed list of rules (the same locus, a drug class and its target gene, a disease and its subtype, or a pair of drug classes of which one occurs in a training pair). On the \nauCanPickCanonN{} pick questions without any such relation the untrained model scores \nauCanPickCanonBase{} and the AoU-trained model \nauCanPickCanonAou{} (gain \nauCanPickCanonGain{} \ci{\nauCanPickCanonGainLo}{\nauCanPickCanonGainHi}), where the best entity-blind rule reaches \nauCanPickCanonRuleAny. On the \nauCanPairCanonN{} such pair questions the scores are \nauCanPairCanonBase{} and \nauCanPairCanonAou{} (gain \nauCanPairCanonGain{} \ci{\nauCanPairCanonGainLo}{\nauCanPairCanonGainHi}, rule \nauCanPairCanonRuleAny), and on the \nauCanNumCanonN{} number questions \nauCanNumCanonBase{} and \nauCanNumCanonAou{} (gain \nauCanNumCanonGain{} \ci{\nauCanNumCanonGainLo}{\nauCanNumCanonGainHi}).
+The unit that is withheld differs by family. In target genetics and subtyping it is a gene or a disease. In repurposing it is a pair of drug classes, and both classes usually occur in other training pairs. Only \nauCanNewClassN{} pick questions concern a pair with no class seen in training.
+
+\paragraph{Wording against stored answers.}
+For each of the \nauDirN{} AoU choice questions, the criterion of the question (highest, lowest, or furthest in either direction) was read from its wording alone with a closed list of phrases, and the option that the pooled estimates select under it was compared with the stored answer. No question disagrees.
+
+\paragraph{What the two main scores cover.}
+The forced choice is scored only where the cohort answer is directional, between the two named options and with the third option left out, so it is not the three-option answer a user would see. Pair-balanced accuracy uses only groups with both winners. These hold \ncellQuestionsUkbWN{} of the \ncountUkbWDirN{} directional two-target test questions of UK Biobank and \ncellQuestionsUkbXN{} of the \ncountUkbXDirN{} two-entity ones. A pair-balanced score above 50 is therefore evidence about entities on that subset and under the printed order of the options. On the three-option answer the pair-balanced gains have intervals that include zero (Section~\ref{sec:res-sft}).
+
+\paragraph{Reading the replies of frontier models.}
+A reply of a frontier model counts when it opens with one option letter, or reasons first and closes with one. A reply that names two letters, such as ``A or B'', counts as no answer. Of the \nauParseCallsN{} stored calls of this paper, \nauParseMovedN{} (\nauParseMovedPct\%) did not meet this rule, and those in a reported sample were asked once more with a longer reply limit.
+
+\section{Facts Known but Not Used in Multi-fact Questions}
+\label{sec:res-match}
+Table~\ref{tab:match-full} gives every arm of this section.
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/pt2_match.pdf}
+\caption{Multi-fact questions about \nmatchConditions{} unseen conditions. The shaded area is chance. ``Combine own facts'' is not a new model. It applies the rule of the task to the same model's answers to the single-effect questions.}
+\label{fig:match}
+\end{figure}
+
+The model trained on comparisons and single effects answers \nmatchFactAcc\% of the single facts behind the multi-fact questions correctly.
+Combining its own single-fact probabilities by the rule of the task would select the right condition in \nmatchCeiling\% of questions, but asked directly it selects it in \nmatchDirectFacts\% (chance \nmatchChance, Figure~\ref{fig:match}).
+The all-designs model and a 14B model are similar (\nmatchDirectAlld, \nmatchDirectFourteen).
+Training the model to write a candidate-by-finding check table before answering raises accuracy to \nmatchCheck, and supervised continuation to \nmatchCheckCtlHi, and RL reaches \nmatchCheckRl{} with a reward on the answer and \nmatchCheckRlProc{} with an added reward for correct table cells.
+
+The table is fitted to the answer.
+The model marks \nmatchCheckYesChosen\% of the cells of its chosen candidate as consistent, where the data support \nmatchCheckYesTruth\%. With the outcome-only reward this rises to \nmatchCheckRlYesChosen\%, and the cell reward lowers it only to \nmatchCheckRlProcYesChosen\%.
+The written check is therefore a rationalisation more than a computation, in line with observations on biological reasoning models \citep{biomirage2026}.

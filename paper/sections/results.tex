@@ -1,0 +1,182 @@
+\section{Results}
+\label{sec:results}
+\subsection{Answers for a named group of people}
+\label{sec:res-group}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/pt2_prior.pdf}
+\caption{What moves a model against its prior (Qwen2.5-7B, UK Biobank). The top panel asks in which group of people an effect is stronger, on entities never trained on. The bottom panel has comparisons that two other untrained models answer wrongly, for test entities whose third-region evidence is in training as verdicts or as single-effect facts, and for the other test entities. Controls (diamonds) permute entities for group questions, permute labels within matched templates for verdicts and reassign evidence for facts. Numbers at right are true minus control (green with \upm{} if the 95\% interval is above zero). Trained arms average two seeds.}
+\label{fig:prior}
+\end{figure}
+Asked in which of two groups of people an effect is stronger (by sex, age, diabetes, obesity or smoking), all three untrained open models pick the group at higher baseline risk (\nrvEmBaseSevenPicksHigh\% of the 7B model's answers), where the cohort puts the stronger effect only \nrvEmHighRiskShare\% of the time. Forced-choice accuracy is \nrvEmBaseSevenFc, \nrvEmBaseFourteenFc{} and \nrvEmBaseQthreeFc, and training on comparisons that name no group leaves it there (\nrvEmNoEmFc).
+With \nrvEmTrainRowsN{} group questions about training entities, accuracy on entities never trained on rises to \nrvEmEmFc{} (\nrvEmEmVsBase{} \ci{\nrvEmEmVsBaseLo}{\nrvEmEmVsBaseHi}, Figure~\ref{fig:prior}, top), and three-option accuracy over all \nrvEmN{} questions from \nrvEmBaseSevenThree{} to \nrvEmEmThree.
+
+\paragraph{Frontier models.}
+Closed-book, Claude Sonnet~5.5 and Haiku~5.5 answer \nmotCtxAccSonnet{} and \nmotCtxAccHaiku\% of the \nrvEmN{} questions, where always answering ``no clear difference'' gives \nmotCtxFixed.
+Sonnet knows the usual direction (\nmotCtxSonnetLower\% where the group at lower risk is stronger) and cannot tell when it is absent. It names a group on \nmotCtxNamesGroupSonnet\% of the \nmotCtxNoneN{} questions without a clear difference (Haiku \nmotCtxNamesGroupHaiku), and is right on \nmotCtxSonnetHigher\% of the \nmotCtxHigherN{} where the group at higher risk is stronger.
+We did not test whether stating the answer rule in the prompt closes this gap.
+
+\paragraph{What is learned.}
+Answers permuted across entities reach \nrvEmEmEpFc{} with no detected difference from true answers (true minus permuted \nrvEmEmVsEp{} \ci{\nrvEmEmVsEpLo}{\nrvEmEmVsEpHi}), shuffled answers reach \nrvEmEmShfFc, and the commonest training answer of the same target and grouping scores \nrvEmBlindRule.
+The model learns a regularity of the cohort that holds across entities, that relative effects are larger where baseline risk is lower, and for which targets and groupings no difference appears. It does not learn what is particular to an unseen entity.
+
+\input{generated/fig_ctxcurve}
+\paragraph{When the group changes the answer.}
+A second, pre-registered test asks the same question inside each of the two groups of one grouping variable (\ncxGroupingsN{} variables, such as chronic kidney disease). On entities never trained on, the two verified answers differ in \ncxFlipN{} \emph{flip} pairs and agree in \ncxStableN{} \emph{stable} pairs, and a pair counts when both answers are right (Figure~\ref{fig:ctxcurve}).
+Sonnet seldom lets the group change its answer (\ncxSonnetChgFlip\% of flip pairs) and scores \ncxSonnetFlip{} on flip and \ncxSonnetStable{} on stable pairs.
+Post-trained on such pairs about training entities, the 7B model scores \ncxTrueFlip{} and \ncxTrueStable. At an equal mix of the two kinds its \ncxTrueBal{} is above permuted answers (\ncxPermBal, difference \ncxTrueVsPermBal{} \ci{\ncxTrueVsPermBalLo}{\ncxTrueVsPermBalHi}), a rule that reads the group but not the entity (\ncxRuleBal, \ncxTrueVsRuleBal{} \ci{\ncxTrueVsRuleBalLo}{\ncxTrueVsRuleBalHi}) and Sonnet (\ncxSonnetBal, \ncxTrueVsSonnetBal{} \ci{\ncxTrueVsSonnetBalLo}{\ncxTrueVsSonnetBalHi}).
+Two limits apply. On flip pairs alone the model does not exceed the rule (\ncxTrueVsRuleFlip{} \ci{\ncxTrueVsRuleFlipLo}{\ncxTrueVsRuleFlipHi}). And it is ahead of Sonnet only when more than \ncxBreakSonnet\% \ci{\ncxBreakSonnetLo}{\ncxBreakSonnetHi} of pairs are flip pairs. Among decided pairs in the cohort \ncxNatFlipPct\% are, and there Sonnet leads (\ncxSonnetNat{} against \ncxTrueNat, Appendix~\ref{app:context}).
+
+\subsection{Comparisons on unseen entities}
+\label{sec:res-sft}
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{UK Biobank} & \multicolumn{2}{c}{MIMIC-IV} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & 2 targ. & 2 ent. & 2 targ. & 2 ent. \\
+\midrule
+\rf{Target rule, no model} & \rf{\nfcRuleUkbW} & \rf{50.0} & \rf{\nfcRuleMimW} & \rf{50.0} \\
+\midrule
+Qwen2.5-7B & \nfcBaseSevenUkbW & \nfcBaseSevenUkbX & \nfcBaseSevenMimW & \nfcBaseSevenMimX \\
+\ours \quad + post-training & \best{\nfcSftSevenUkbW}\nfcGainSevenUkbWMk & \best{\nfcSftSevenUkbX}\nfcGainSevenUkbXMk & \best{\nfcSftSevenMimW}\nfcGainSevenMimWMk & \best{\nfcSftSevenMimX}\nfcGainSevenMimXMk \\
+Qwen2.5-14B & \nfcBaseFourteenUkbW & \nfcBaseFourteenUkbX & \nfcBaseFourteenMimW & \nfcBaseFourteenMimX \\
+\ours \quad + post-training & \best{\nfcSftFourteenUkbW}\nfcGainFourteenUkbWMk & \best{\nfcSftFourteenUkbX}\nfcGainFourteenUkbXMk & \best{\nfcSftFourteenMimW}\nfcGainFourteenMimWMk & \best{\nfcSftFourteenMimX}\nfcGainFourteenMimXMk \\
+Qwen3-14B & \nfcBaseQthreeUkbW & \nfcBaseQthreeUkbX & \nfcBaseQthreeMimW & \nfcBaseQthreeMimX \\
+\ours \quad + post-training & \best{\nfcSftQthreeUkbW}\nfcGainQthreeUkbWMk & \best{\nfcSftQthreeUkbX}\nfcGainQthreeUkbXMk & \best{\nfcSftQthreeMimW}\nfcGainQthreeMimWMk & \best{\nfcSftQthreeMimX}\nfcGainQthreeMimXMk \\
+\midrule
+\multicolumn{5}{l}{\emph{Qwen2.5-7B, other training sets}}\\
+UKB questions only & \nfcUkbOnlyUkbW\nfcGainUkbOnlyUkbWMk & \nfcUkbOnlyUkbX\nfcGainUkbOnlyUkbXMk & \nfcUkbOnlyMimW\nfcGainUkbOnlyMimWMk & \nfcUkbOnlyMimX\nfcGainUkbOnlyMimXMk \\
+MIMIC questions only & \nfcMimicOnlyUkbW\nfcGainMimicOnlyUkbWMk & \nfcMimicOnlyUkbX\nfcGainMimicOnlyUkbXMk & \nfcMimicOnlyMimW\nfcGainMimicOnlyMimWMk & \nfcMimicOnlyMimX\nfcGainMimicOnlyMimXMk \\
+Twice the questions & \nfcSftSevenAllUkbW & \nfcSftSevenAllUkbX & \nfcSftSevenAllMimW & \nfcSftSevenAllMimX \\
+Continued pretraining & \nfcCptUkbW & \nfcCptUkbX & \nfcCptMimW & \nfcCptMimX \\
+All designs & \nfcAlldUkbW\nfcGainAlldUkbWMk & \nfcAlldUkbX\nfcGainAlldUkbXMk & \nfcAlldMimW\nfcGainAlldMimWMk & \nfcAlldMimX\nfcGainAlldMimXMk \\
+\bottomrule
+\end{tabular}
+\caption{Forced-choice accuracy (\%) on comparisons about entities withheld from training, with one entity and two targets (``2 targ.'') or one target and two entities (``2 ent.'', chance 50). Training uses \ncountCmpTrainN{} comparison questions from both cohorts. 7B post-trained rows average two seeds (each within \nfcSeedHalfGapMax{} points of the mean) and the others are single runs. \upm{} marks a gain over the untrained backbone whose 95\% interval excludes zero, \samem{} one whose interval includes it (no mark, not computed).}
+\label{tab:main}
+\end{table}
+
+Table~\ref{tab:main} gives the comparisons that name no group of people.
+For Qwen2.5-7B the gain on UK Biobank is \nfcGainSevenUkbW{} points \ci{\nfcGainSevenUkbWLo}{\nfcGainSevenUkbWHi} on two-target and \nfcGainSevenUkbX{} \ci{\nfcGainSevenUkbXLo}{\nfcGainSevenUkbXHi} on two-entity comparisons, and \nfcGainSevenMimW{} \ci{\nfcGainSevenMimWLo}{\nfcGainSevenMimWHi} and \nfcGainSevenMimX{} \ci{\nfcGainSevenMimXLo}{\nfcGainSevenMimXHi} on MIMIC-IV.
+
+\paragraph{What the two forms test.}
+With two targets and one entity, the target rule scores \nfcRuleUkbW{} on UK Biobank, and the trained model does not exceed it (\nfcGainOverRuleSftSevenUkbW{} \ci{\nfcGainOverRuleSftSevenUkbWLo}{\nfcGainOverRuleSftSevenUkbWHi}), so most of that gain is knowledge of which targets usually carry large effects.
+On MIMIC-IV the rule scores \nfcRuleMimW{} and the model adds \nfcGainOverRuleSftSevenMimW{} \ci{\nfcGainOverRuleSftSevenMimWLo}{\nfcGainOverRuleSftSevenMimWHi}.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{UK Biobank} & \multicolumn{2}{c}{MIMIC-IV} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & 2 targ. & 2 ent. & 2 targ. & 2 ent. \\
+\midrule
+\rf{Fixed semantic choice} & \rf{50.0} & \rf{50.0} & \rf{50.0} & \rf{50.0} \\
+Always first letter & \ncellAlwaysFirstUkbW & \ncellAlwaysFirstUkbX & \ncellAlwaysFirstMimW & \ncellAlwaysFirstMimX \\
+Qwen2.5-7B & \ncellBaseSevenUkbW & \ncellBaseSevenUkbX & \ncellBaseSevenMimW & \ncellBaseSevenMimX \\
+\ours \quad + post-training & \best{\ncellSftSevenUkbW}\ncellGainSevenUkbWMk & \best{\ncellSftSevenUkbX}\ncellGainSevenUkbXMk & \best{\ncellSftSevenMimW}\ncellGainSevenMimWMk & \best{\ncellSftSevenMimX}\ncellGainSevenMimXMk \\
+\midrule
+\multicolumn{5}{l}{\emph{Same questions, other answers}}\\
+Shuffled in family & \nlcShfUkbW\nlcDiffShfBaseUkbWMk & \nlcShfUkbX\nlcDiffShfBaseUkbXMk & \nlcShfMimW\nlcDiffShfBaseMimWMk & \nlcShfMimX\nlcDiffShfBaseMimXMk \\
+Random letter & \nlcRndUkbW\nlcDiffRndBaseUkbWMk & \nlcRndUkbX\nlcDiffRndBaseUkbXMk & \nlcRndMimW\nlcDiffRndBaseMimWMk & \nlcRndMimX\nlcDiffRndBaseMimXMk \\
+Inverted & \nlcInvUkbW\nlcDiffInvBaseUkbWMk & \nlcInvUkbX\nlcDiffInvBaseUkbXMk & \nlcInvMimW\nlcDiffInvBaseMimWMk & \nlcInvMimX\nlcDiffInvBaseMimXMk \\
+\midrule
+\multicolumn{5}{l}{\emph{Questions in groups (\nlcGxRunsN{} runs each)}}\\
+True answers & \nlcGxUkbW & \nlcGxUkbX & \nlcGxMimW & \nlcGxMimX \\
+Permuted in groups & \nlcWgxUkbW & \nlcWgxUkbX & \nlcWgxMimW & \nlcWgxMimX \\
+\midrule
+\rf{Pairs} & \rf{\ncellPairsUkbWN} & \rf{\ncellPairsUkbXN} & \rf{\ncellPairsMimWN} & \rf{\ncellPairsMimXN} \\
+\rf{Questions} & \rf{\ncellQuestionsUkbWN} & \rf{\ncellQuestionsUkbXN} & \rf{\ncellQuestionsMimWN} & \rf{\ncellQuestionsMimXN} \\
+\bottomrule
+\end{tabular}
+\caption{Pair-balanced accuracy (\%). A fixed named choice within each group scores 50. Label controls train Qwen2.5-7B on the same questions with letters shuffled within cohort, family and form, random letters, inverted directions, or answers permuted among questions that differ only in the varying entity (or target). The post-trained row averages two seeds (each within \ncellSeedHalfGapMax{} points of the mean) and the others are single runs. Marks as in Table~\ref{tab:main}, against the untrained model (\dnm{} is below it).}
+\label{tab:cell}
+\end{table}
+
+Pair-balanced accuracy (Table~\ref{tab:cell}) groups questions by target pair (two targets) or entity pair (two entities), retaining groups with both semantic winners.
+With $a_{g0},a_{g1}$ the accuracy on the two winner classes of group $g$ and $w_g$ the smaller class size, $\mathrm{PBA}=100\sum_g w_g(a_{g0}+a_{g1})/(2\sum_g w_g)$.
+A rule choosing the same named option throughout a group scores exactly 50.
+On this pair-balanced accuracy the untrained model scores \ncellBaseMin{} to \ncellBaseMax{} and the trained model \ncellSftMin{} to \ncellSftMax{}, and the interval of every gain excludes zero (\ncellGainSevenUkbW{} \ci{\ncellGainSevenUkbWLo}{\ncellGainSevenUkbWHi} on UK Biobank two-target questions).
+
+\begin{figure*}[t]
+\begin{minipage}[t]{0.395\textwidth}
+\vspace{0pt}
+\centering
+\includegraphics[width=\linewidth]{figures/pt2_aou_main.pdf}
+\captionof{figure}{Accuracy on the \naouTestN{} All of Us (AoU) test questions (Qwen2.5-7B, means over seeds). Arrows run from the untrained model (grey tick) to each training set. The black tick is the best of three entity-blind rules learned from the training questions and the dotted tick is chance. The last row holds the \naouPickAllWrongN{} pick questions that every rule misses.}
+\label{fig:aou}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.585\textwidth}
+\vspace{0pt}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.42}
+\input{generated/tab_aou_transfer}
+\captionof{table}{Transfer across cohorts (Qwen2.5-7B, \%). Each row is a training set and each column a test set on unseen groups or entities, in italics when the cohort is part of the training set. AoU columns give accuracy and the others pair-balanced accuracy (Table~\ref{tab:cell}). FinnGen is never trained on. \upm{} marks a gain over the untrained model whose 95\% interval excludes zero and \samem{} one whose interval includes it (seeds and intervals in Appendix~\ref{app:aou}).}
+\label{tab:aoutransfer}
+\end{minipage}
+\end{figure*}
+
+\paragraph{Label controls.}
+The gain needs the right answers \citep{zhang2017rethinking}.
+Trained on the same questions with shuffled or random letters, the model ends below its untrained score (UK Biobank two-target \nlcShfUkbW{} and \nlcRndUkbW), and with inverted directions far below 50 (\nlcInvUkbW).
+Permuting answers among questions that differ only in the varying entity or target preserves the grouped answer frequencies available to a semantic rule. Trained on such answers, the model still gains \nlcGainWgxBaseMin{} to \nlcGainWgxBaseMax{} points over its untrained score, a part of the gain that needs no true pairing of entity and answer. The true answers add \nlcGainGxWgxMin{} to \nlcGainGxWgxMax{} more, every interval above zero (\nlcGxRunsN{} runs each).
+
+\paragraph{Where the gain is limited.}
+On the actual three-option answer, the pair-balanced UK Biobank gains are \ncellThreeGainSevenUkbW{} \ci{\ncellThreeGainSevenUkbWLo}{\ncellThreeGainSevenUkbWHi} and \ncellThreeGainSevenUkbX{} \ci{\ncellThreeGainSevenUkbXLo}{\ncellThreeGainSevenUkbXHi}, and both intervals include zero.
+On the \nfcRuleWrongUkbWN{} two-target questions the target rule misses, three-option accuracy changes from \nthreeBaseSevenRuleWrongUkbW{} to \nthreeSftSevenRuleWrongUkbW{} (\nthreeGainRuleWrongSevenUkbW{} \ci{\nthreeGainRuleWrongSevenUkbWLo}{\nthreeGainRuleWrongSevenUkbWHi}).
+Genetic-family forced choice falls from \nfcGeneticsBase{} to \nfcGeneticsSeven{} (chance 50).
+
+\paragraph{Against frontier models.}
+On comparisons that name no group, Claude Sonnet~5.5 closed-book is ahead of the trained 7B model on forced choice (\nfrSonnetW{} and \nfrSonnetX{} against \nfrSftW{} and \nfrSftX) and behind on the three-option answer (\nfrThreeSonnetAll{} against \nfrThreeSftAll), where it says ``no clear difference'' on \nfrThreeSonnetNone\% of the questions whose answer that is. Told how answers are defined and shown eight solved training questions it reaches \nfrThreeSonnetRuleExAll, so its deficit here is mainly the answer convention, which the untrained 7B model cannot use (Table~\ref{tab:icl}, Appendix~\ref{app:frontier}).
+
+\paragraph{Across cohorts.}
+Training on one cohort raises the other (\nfcGainUkbOnlyMimW{} points on MIMIC-IV two-target comparisons after UK Biobank questions only, \nfcGainMimicOnlyUkbW{} on UK Biobank after MIMIC-IV only), and this is not carried by conditions that are test entities in one cohort and training entities in the other (Appendix~\ref{app:more}).
+
+\subsection{Correcting the prior}
+\label{sec:res-prior}
+Group questions overturn a prior that the model applies to every entity. A prior about one entity behaves differently.
+On the \npcTwoN{} two-entity questions that both other untrained backbones answer wrongly, the trained model is near chance (\npcSftTwo) and true answers do not clearly beat permuted ones (\npcGainGxWgxTwo{} \ci{\npcGainGxWgxTwoLo}{\npcGainGxWgxTwoHi}, Appendix~\ref{app:prior}). Evidence about other entities does not correct it, and evidence about the entity does (Figure~\ref{fig:prior}, bottom).
+
+\paragraph{A wrong belief about one entity is corrected by evidence about it.}
+For a random half of the test entities (\nrvXInEntN) we add to training the verdicts that the third region of the cohort, used by no answer, gives on their comparisons. Answers still come from H1 and H2, that is, from other people, but these entities are no longer unseen.
+On their prior-wrong two-entity comparisons the model reaches \nrvXvTwoPwInTrue, against \nrvXvTwoPwInRef{} without the evidence and \nrvXvTwoPwInMatched{} with the same labels permuted within matched templates (true minus matched \nrvXvTwoPwInTrueVsMatched{} \ci{\nrvXvTwoPwInTrueVsMatchedLo}{\nrvXvTwoPwInTrueVsMatchedHi}, two-target \nrvXvOnePwInTrueVsMatched{} \ci{\nrvXvOnePwInTrueVsMatchedLo}{\nrvXvOnePwInTrueVsMatchedHi}). On entities without evidence the difference is uncertain (\nrvXvTwoPwOutTrueVsMatched{} \ci{\nrvXvTwoPwOutTrueVsMatchedLo}{\nrvXvTwoPwOutTrueVsMatchedHi}).
+Single-effect facts about the entity are not enough (\nrvXfTwoPwInTrueVsPerm{} \ci{\nrvXfTwoPwInTrueVsPermLo}{\nrvXfTwoPwInTrueVsPermHi} over reassigned facts). Two stored facts are not combined into a comparison.
+
+\subsection{A third cohort, and one model for all three}
+\label{sec:res-aou}
+
+
+\paragraph{Within All of Us.}
+Trained on AoU questions alone, the model rises from \naouBasePick{} to \naouAouPick{} on pick questions (\naouAouRuns{} seeds, best single rule \naouRefPickBest, chance \naouRefPickChance), from \naouBasePair{} to \naouAouPair{} on pairs (rule \naouRefPairBest) and from \naouBaseNum{} to \naouAouNum{} on numbers (best reference \naouRefNumBest, Figure~\ref{fig:aou}).
+On the pick questions all rules miss, the gain is \naouGainAouPickWrong{} points \ci{\naouGainAouPickWrongLo}{\naouGainAouPickWrongHi} (\naouBasePickWrong{} $\rightarrow$ \naouAouPickWrong, chance \naouRefPickChanceAllwrong).
+UK Biobank and MIMIC-IV training leaves AoU near its start (\naouUkbmimicPick{} and \naouUkbmimicPair, Appendix Figure~\ref{fig:aou-ablation}c).
+
+\paragraph{One model for three cohorts.}
+One model trained on all three cohorts is within \naouJointVsAouMaxAbs{} points of the AoU-only model on AoU (\naouJointPick, \naouJointPair, \naouJointNum), and on the UK Biobank, MIMIC-IV and FinnGen sets differs from the UK Biobank and MIMIC-IV model by \ncohGainJointRangeMin{} to \ncohGainJointRangeMax{} points, every interval including zero (Table~\ref{tab:aoutransfer}, last row).
+
+\paragraph{A cohort never trained on.}
+A model trained on MIMIC-IV and AoU, which never sees a UK Biobank question, reaches \ncohMimicaouUkbW{} and \ncohMimicaouUkbX{} on UK Biobank two-target and two-entity comparisons, not detectably below the model trained on UK Biobank and MIMIC-IV (\ncohGainMimicaouVsUkbmimicUkbW{} \ci{\ncohGainMimicaouVsUkbmimicUkbWLo}{\ncohGainMimicaouVsUkbmimicUkbWHi} and \ncohGainMimicaouVsUkbmimicUkbX{} \ci{\ncohGainMimicaouVsUkbmimicUkbXLo}{\ncohGainMimicaouVsUkbmimicUkbXHi}, intervals too wide to show equivalence, Appendix Table~\ref{tab:aou-overlap}).
+Inverted AoU answers push all six other sets below 50 (\ncohInvMin{} to \ncohInvMax).
+
+\subsection{Coverage, volume and other designs}
+\label{sec:res-variety}
+
+Appendix Figure~\ref{fig:variety} varies only the composition of the training set. Accuracy is pooled over both comparison forms, where the target rule scores \ndivRuleAll.
+With \ncountVarietyN{} questions from one family, accuracy over all families is \ndivOneFamilyMean{} on average, with two families \ndivTwoFamilyMean, with three \ndivThreedis{} and with all seven \ndivSevenall.
+Volume does not replace variety (Appendix Figure~\ref{fig:variety-volume}). All \ncountDivOneCDbigN{} \efam{c2d} questions of the training entities give \ndivOneCDbig, while \ncountDivNmidN{} questions over seven families give \ndivNmid, the level of \ncountDivNlargeN{} (\ndivNlarge).
+With longer training and fixed coverage, volume helps with diminishing returns (\nsclValS{} with 900 questions, \nsclValL{} with 3,600, \nsclValAll{} with \nacqPoolN, Appendix~\ref{app:acq}).
+
+\paragraph{What variety adds.}
+On pair-balanced accuracy, which sets aside what targets usually do, seven families are not distinguishable from one at the same budget (\ncellDivGainSevenVsOneUkbW{} \ci{\ncellDivGainSevenVsOneUkbWLo}{\ncellDivGainSevenVsOneUkbWHi} on two-target and \ncellDivGainSevenVsOneUkbX{} \ci{\ncellDivGainSevenVsOneUkbXLo}{\ncellDivGainSevenVsOneUkbXHi} on two-entity comparisons), although plain accuracy differs by \nplainDivGainSevenVsOneUkbW{} and \nplainDivGainSevenVsOneUkbX{} points.
+We detect no entity-specific gain.
+
+\paragraph{Other designs, and RL as an add-on.}
+\label{sec:res-designs}
+\label{sec:res-rl}
+One model trained on the full mix improves on every trained design without loss on comparisons (Appendix Figure~\ref{fig:gains}). Single-effect accuracy rises from \neffBase{} to \neffAlld{} (reference \neffRefTarget), the number score from \nnumBase{} to \nnumAlld{} (\nnumRef) and the list score from \nlistBase{} to \nlistAlld{} (\nlistRef).
+RL from a model trained on number and list questions improves the ordering of numeric answers beyond a matched supervised control by \nrlTopTestWDiff{} points on test and \nrlTopValWDiff{} on validation entities (Appendix Figure~\ref{fig:rl}, Table~\ref{tab:rl}), mainly by breaking ties, and three earlier comparisons show no gain (Appendix~\ref{app:more}).

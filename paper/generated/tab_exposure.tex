@@ -1,0 +1,32 @@
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllrrrrrl@{}}
+\toprule
+Evidence & Form & Entities & $n$ & Rule & No evidence & Control & True & True $-$ control \\
+\midrule
+verdicts & 2 entities, prior-wrong & with evidence & 119 & \rf{50.0} & 47.5 & 63.5 & 95.0 & \up{+31.5} {\scriptsize[+12.5, +65.1]} \\
+verdicts & 2 entities, prior-wrong & without & 60 & \rf{50.0} & 53.3 & 66.7 & 80.8 & \same{+14.2} {\scriptsize[$-$2.0, +52.5]} \\
+verdicts & 2 entities, all & with evidence & 878 & \rf{50.0} & 83.9 & 71.9 & 98.5 & \up{+26.6} {\scriptsize[+14.7, +35.6]} \\
+verdicts & 2 entities, all & without & 381 & \rf{50.0} & 81.9 & 87.5 & 88.8 & \same{+1.3} {\scriptsize[$-$3.3, +8.1]} \\
+\addlinespace
+verdicts & 2 targets, prior-wrong & with evidence & 194 & \rf{87.6} & 83.8 & 94.6 & 98.2 & \up{+3.6} {\scriptsize[+1.0, +6.0]} \\
+verdicts & 2 targets, prior-wrong & without & 108 & \rf{88.9} & 70.8 & 84.7 & 86.1 & \same{+1.4} {\scriptsize[$-$2.6, +7.0]} \\
+verdicts & 2 targets, all & with evidence & 998 & \rf{87.9} & 88.2 & 96.1 & 98.8 & \up{+2.6} {\scriptsize[+1.4, +3.9]} \\
+verdicts & 2 targets, all & without & 608 & \rf{79.7} & 83.4 & 87.8 & 88.2 & \same{+0.3} {\scriptsize[$-$2.1, +2.4]} \\
+\addlinespace
+facts & 2 entities, prior-wrong & with evidence & 125 & \rf{50.0} & 50.8 & 53.6 & 64.4 & \same{+10.8} {\scriptsize[$-$3.7, +37.5]} \\
+facts & 2 entities, prior-wrong & without & 60 & \rf{50.0} & 48.3 & 64.2 & 65.8 & \same{+1.7} {\scriptsize[$-$30.6, +31.8]} \\
+facts & 2 entities, all & with evidence & 928 & \rf{50.0} & 83.5 & 82.0 & 91.3 & \up{+9.3} {\scriptsize[+1.2, +26.6]} \\
+facts & 2 entities, all & without & 381 & \rf{50.0} & 80.2 & 85.6 & 86.3 & \same{+0.8} {\scriptsize[$-$3.5, +7.2]} \\
+\addlinespace
+facts & 2 targets, prior-wrong & with evidence & 215 & \rf{88.8} & 85.3 & 86.7 & 86.7 & \same{+0.0} {\scriptsize[$-$2.4, +2.1]} \\
+facts & 2 targets, prior-wrong & without & 108 & \rf{88.9} & 77.8 & 81.0 & 81.9 & \same{+0.9} {\scriptsize[$-$3.5, +3.8]} \\
+facts & 2 targets, all & with evidence & 1,059 & \rf{88.3} & 88.4 & 90.1 & 93.1 & \same{+3.0} {\scriptsize[$-$0.5, +6.5]} \\
+facts & 2 targets, all & without & 608 & \rf{79.7} & 84.0 & 87.2 & 85.5 & \dn{$-$1.7} {\scriptsize[$-$4.4, $-$0.2]} \\
+\addlinespace
+\bottomrule
+\end{tabular}
+\caption{Evidence about test entities in training, scored by forced choice on UK Biobank directional test comparisons, with \nrvXInEntN{} test entities with evidence and \nrvXOutEntN{} without. Verdicts are the third region's answer to the same comparison (\nrvXvRowsN{} training rows), and facts are the third region's single-effect answers about the entity (\nrvXfRowsN{} rows). The control permutes labels within matched templates for verdicts and reassigns evidence from another entity for facts. No evidence is the model trained without these rows. All trained arms average two seeds. Rule is the entity-blind target rule, which scores 50 with two entities. Prior-wrong means that both other untrained backbones answer wrongly. Intervals resample entity clusters. Green with \upm{} marks an interval above zero, red with \dnm{} one below zero, and grey one that includes zero.}
+\label{tab:exposure}
+\end{table*}

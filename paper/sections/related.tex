@@ -1,0 +1,25 @@
+\section{Related Work}
+\label{sec:related}
+% the overview figure sits here (moved from the introduction on 2026-12-11) so that it lands at the top of page 3, after the full-width Figure 1 on page 2
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pt2_overview.pdf}
+\caption{Overview. Records stay inside each cohort and only estimates with standard errors leave. An estimate becomes an answer when the two held-out regions agree. In the All of Us example, chosen for its clinical interest, total cholesterol is the routine measurement furthest from matched people one to two years before a first diagnosis of cirrhosis (percentile points). Post-training uses training entities only. The right column shows closed-book tests on what training never saw, before (open circle, in the last row the trained model without evidence about the entity) and after training (filled circle), with a tick at chance or the best entity-blind rule. The rows are forced choice between two unseen UK Biobank entities, All of Us pick questions, UK Biobank pair-balanced accuracy after training on the other two cohorts, group questions, and prior-wrong comparisons.}
+\label{fig:overview}
+\end{figure*}
+\paragraph{Agents on real-world data.}
+Benchmarks and agents for analysing clinical and cohort data give the model code or query tools at inference time \citep{shi2024ehragent,jiang2025medagentbench,rwebench,huang2025biomni,xu2025medagentgym}.
+We remove the tools, and the cohort enters only through training.
+
+\paragraph{Teaching knowledge after pretraining.}
+Continued pretraining on domain text \citep{gururangan2020dontstop} and fine-tuning on documents inject knowledge unreliably \citep{ovadia2023finetuning}. Stored facts are extracted far better when they were seen in varied surface forms \citep{allenzhu2023knowledge,yang2024synthetic,jiang2024knowledgelearners}, and a fact learned in one direction does not transfer to the other \citep{berglund2023reversal}.
+Our variety experiments are the cohort analogue. Here the knowledge is not in any document but in a table of estimates, and the question is what it supports beyond its rows.
+
+\paragraph{Reinforcement learning for biomedical reasoning.}
+RL with verifiable rewards has been applied to medical question answering, health records, biology and chemistry \citep{zhang2025medrlvr,liu2025alphamed,lin2025ehrmind,dementiar1,owkinzero2025,narayanan2025ether0,fang2025cello1,pertmind2026}, and with rewards from knowledge-graph paths \citep{kansal2026kgreward}. RL after supervised fine-tuning is reported to recover accuracy out of distribution \citep{chu2025sftrl,fesser2026posttraining}, and graded rewards give a signal that one supervised target lacks \citep{turtel2025outcome}.
+Because gains should be measured against simple references \citep{plausibility2026}, we give every RL run (GRPO, \citealp{shao2024deepseekmath}) a matched supervised control from the same start.
+
+\paragraph{Concurrent work.}
+A companion manuscript intended for concurrent review \citep{anonymous2026structurecohort} uses the same UK Biobank estimators and entity split as an evaluation. Its questions are typed by causal structure (reverse causation, confounding, selection) and probe whether models know the signature a structure leaves in a cohort, and it trains models only to decompose a benchmark score.
+The present paper asks whether aggregate cohort evidence can be taught closed-book and what makes it transfer.
+The two share one family of questions (group questions, which the other paper types as an effect-modification signature and this one trains on in Section~\ref{sec:res-group}). No result or figure appears in both.

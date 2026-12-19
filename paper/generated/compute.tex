@@ -1,0 +1,32 @@
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Run & Rows & Steps & Min. & GPU \\
+\midrule
+Main post-training, Qwen2.5-7B (seed 0) & 9,592 & 600 & 16 & A100 \\
+Main post-training, Qwen2.5-7B (seed 1) & 9,592 & 600 & 16 & A100 \\
+Main post-training, Qwen2.5-14B & 9,592 & 600 & 103 & H100 \\
+Main post-training, Qwen3-14B & 9,592 & 600 & 33 & H100 \\
+All designs, Qwen2.5-7B & 15,105 & 946 & 28 & A100 \\
+Variety, 7 families & 449 & 300 & 13 & A100 \\
+Variety, 7 families & 900 & 300 & 15 & A100 \\
+Variety, 7 families & 1,800 & 300 & 15 & A100 \\
+Variety, 7 families & 3,600 & 300 & 15 & A100 \\
+Variety, 1,800 q, 1 family (C2D) & 1,800 & 300 & 15 & A100 \\
+Label control, shuffled & 9,592 & 600 & 9 & H100 \\
+Label control, random & 9,592 & 600 & 10 & H100 \\
+Label control, inverted & 9,592 & 600 & 29 & A100 \\
+Label control, permuted in groups & 9,592 & 600 & 14 & H100 \\
+Questions in groups, true answers & 6,716 & 420 & 7 & H100 \\
+Questions in groups, permuted answers & 6,716 & 420 & 7 & H100 \\
+RL on numbers, from the number model (50 steps) & 3,105 & 50 & 36 & A100 \\
+RL on numbers, from the all-designs model (50 steps) & 3,105 & 50 & 36 & A100 \\
+Matched supervised control, from the number model (50 steps) & 3,105 & 50 & 1 & A100 \\
+Matched supervised control, from the all-designs model (50 steps) & 3,105 & 50 & 2 & A100 \\
+\bottomrule
+\end{tabular}
+\caption{Training compute, given as logged wall-clock minutes of one run on one GPU with LoRA adapters. Cards were shared with other jobs, so times are upper bounds. The RL rows use GRPO with 32 questions $\times$ 8 sampled answers per step, and the matched supervised controls see 32 questions per step.}
+\label{tab:compute}
+\end{table*}

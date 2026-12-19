@@ -1,0 +1,42 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrlrrl@{}}
+\toprule
+ & \multicolumn{3}{c}{\nacqSmallBatchN{} to \nacqSmallMaxN{} answers} & \multicolumn{3}{c}{\nacqGridBatchN{} to \nacqGridMaxN{} answers} \\ \cmidrule(lr){2-4}\cmidrule(l){5-7}
+Selection rule & score & \multicolumn{2}{l}{minus equal per type} & score & \multicolumn{2}{l}{minus equal per type} \\
+\midrule
+Random draws from the pool & 65.6 & $-$4.49 & [$-$9.69, $-$0.10] & 79.8 & $-$0.95 & [$-$5.34, +1.34] \\
+Equal per type & 70.1 & & & 80.8 & & \\
+By deficit$^\dagger$ & 67.5 & $-$2.57 & [$-$8.13, +2.76] & 80.3 & $-$0.44 & [$-$2.49, +2.26] \\
+By deficit, diagnosed once & & & & 80.5 & & \\
+Equal per type, belief gap inside$^\dagger$ & 68.8 & $-$1.29 & [$-$5.83, +2.87] & 81.1 & +0.31 & [$-$2.51, +2.75] \\
+By deficit, belief gap inside$^\dagger$ & 69.7 & $-$0.40 & [$-$5.12, +4.12] & 80.4 & $-$0.37 & [$-$2.40, +2.13] \\
+HBO signals$^\dagger$ & 69.5 & $-$0.54 & [$-$5.85, +3.48] & 81.0 & +0.22 & [$-$2.81, +3.70] \\
+\bottomrule
+\end{tabular}
+\caption{Two pre-registered experiments on which cohort answers to request. The score is forced choice between the two directions on \nacqTestN{} validation questions, averaged over \nacqScoredTypesN{} question types and over the rounds of an experiment, with \nacqSeedsN{} training seeds per rule. Intervals resample entity clusters and seeds. A dagger marks the \nacqPrimN{} primary comparisons, none of which is supported after Holm correction. The rule diagnosed once was run only with the larger budget.}
+\label{tab:acq}
+\end{table*}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.38\columnwidth}rrl@{}}
+\toprule
+Draw inside a type & runs & score & minus uniform \\
+\midrule
+Uniform & 2 & 78.0 & \\
+Perplexity, more often in weak types & 2 & 78.1 & +0.2 [$-$1.4, +2.6] \\
+Perplexity, only in types the model fails & 2 & 77.6 & $-$0.3 [$-$3.5, +2.6] \\
+Half by perplexity, half uniform & 1 & 77.0 & $-$1.0 [$-$4.2, +1.4] \\
+Perplexity relative to untrained & 1 & 76.5 & $-$1.4 [$-$3.5, +2.4] \\
+Entropy of the model's answer & 1 & 76.5 & $-$1.4 [$-$3.3, +0.9] \\
+In proportion to perplexity & 1 & 74.2 & $-$3.8 [$-$6.1, $-$1.0] \\
+Highest perplexity first & 1 & 66.0 & $-$12.0 [$-$15.6, $-$9.9] \\
+Lowest perplexity first & 1 & 64.8 & $-$13.2 [$-$15.5, $-$9.6] \\
+\bottomrule
+\end{tabular}
+\caption{Development runs with perplexity-based draws inside a question type, with equal numbers per type and four rounds of 300 questions. The score is forced choice on \nacqPplTestN{} test questions, averaged over \nacqTypesN{} types and the four rounds. These runs use the test entities of the main experiments and are not confirmatory.}
+\label{tab:acq-ppl}
+\end{table}

@@ -1,0 +1,26 @@
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Model (7B unless named) & FC & High & 3-opt & None \\
+\midrule
+\rf{Always the lower-risk group} & \rf{88.4} & \rf{0.0} & & \\
+\rf{Commonest training answer} & \rf{92.8} & & & \\
+\addlinespace
+Untrained & 24.4 & 82.2 & 11.1 & 3.8 \\
+Untrained, Qwen2.5-14B & 24.4 & 83.4 & 15.8 & 35.3 \\
+Untrained, Qwen3-14B & 25.3 & 75.6 & 15.2 & 10.6 \\
+Comparisons only & 25.6 & 81.9 & 18.2 & 24.7 \\
+\ours + group questions, true & 78.9 & 20.5 & 74.7 & 46.9 \\
+\quad permuted across entities & 80.9 & 18.1 & 75.1 & 45.7 \\
+\quad shuffled within family & 47.5 & 53.4 & 53.2 & 42.4 \\
+\midrule
+True $-$ permuted & \multicolumn{4}{l}{\same{$-$2.0} {\scriptsize[$-$3.9, +0.0]}} \\
+True $-$ shuffled & \multicolumn{4}{l}{\up{+31.4} {\scriptsize[+20.4, +36.4]}} \\
+True $-$ commonest answer & \multicolumn{4}{l}{\dn{$-$13.9} {\scriptsize[$-$15.8, $-$9.5]}} \\
+\bottomrule
+\end{tabular}
+\caption{In which of two groups of people an effect is stronger (Qwen2.5-7B unless named). The \nrvEmDirN{} directional test questions are about entities never trained on, out of \nrvEmN{} in total, of which \nrvEmNoneN{} have ``no clear difference''. FC is forced choice (chance 50). High is the share of answers that pick the group at higher baseline risk, which is \nrvEmHighRiskShare\% in the cohort. 3-opt is three-option accuracy on all questions, and None is the share of ``no clear difference'' answers. Trained rows average two runs, and the comparison-only repeats also redraw training questions. Differences are in forced choice, with 95\% intervals over entity clusters. Green with \upm{} marks an interval above zero, red with \dnm{} one below zero, and grey one that includes zero.}
+\label{tab:em}
+\end{table}

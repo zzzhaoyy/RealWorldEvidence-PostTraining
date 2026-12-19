@@ -1,0 +1,22 @@
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Arm & Seed 0 & Seed 1 & Mean \\
+\midrule
+Verdicts, no evidence & 51.3 & 43.7 & 47.5 \\
+Verdicts, reassigned & 33.6 & 30.2 & 31.9 \\
+Verdicts, matched & 63.0 & 63.9 & 63.5 \\
+Verdicts, true & 94.1 & 95.8 & 95.0 \\
+Facts, no evidence & 48.8 & 52.8 & 50.8 \\
+Facts, reassigned & 51.2 & 56.0 & 53.6 \\
+Facts, true & 59.2 & 69.6 & 64.4 \\
+Groups, no group training & 26.9 & 24.4 & 25.6 \\
+Groups, true & 78.1 & 79.7 & 78.9 \\
+Groups, permuted & 80.0 & 81.9 & 80.9 \\
+Groups, shuffled & 43.8 & 51.2 & 47.5 \\
+\bottomrule
+\end{tabular}
+\caption{Individual seeds for the added diagnostics (forced choice, chance 50). The verdict and fact rows use the prior-wrong two-entity questions with evidence, and the group rows use all directional effect-modification test questions. The no-group-training repeats also redraw the comparison questions. Variation is descriptive, since the main intervals resample entity clusters, not seeds.}
+\label{tab:revision-seeds}
+\end{table}

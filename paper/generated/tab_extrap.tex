@@ -1,0 +1,48 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrlrlrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Test conditions} & \multicolumn{2}{c}{Validation conditions} & \multicolumn{2}{c}{Rank correlation} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Rule or model & correct & interval & correct & interval & test & validation \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Rules from the nearest training conditions}} \\
+Own general level$^\ast$ & 91.2 & [83.5, 96.2] & 90.0 & [82.8, 94.9] & & \\
+Comorbid, same outcome & 83.0 & [75.2, 89.3] & 81.5 & [71.4, 88.6] & & \\
+Comorbid, general level & 81.7 & [71.8, 90.1] & 78.4 & [60.4, 89.1] & & \\
+Knowledge graph, same outcome & 60.7 & [48.1, 70.5] & 69.2 & [52.2, 84.4] & & \\
+Name representation, same outcome & 60.1 & [51.1, 69.4] & 58.8 & [42.5, 72.3] & & \\
+Random, same outcome & 46.3 & [34.8, 56.7] & 53.7 & [45.9, 62.3] & & \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Models}} \\
+Untrained & 68.4 & [59.3, 77.7] & 56.7 & [45.2, 67.4] & 0.71 & 0.26 \\
+300 answers & 81.3 & [74.0, 87.9] & 77.8 & [68.2, 85.6] & 0.88 & 0.81 \\
+1,200 answers & 83.8 & [77.3, 89.6] & 84.8 & [76.6, 91.0] & 0.88 & 0.87 \\
+All pool answers & &  & 89.1 & [83.2, 93.1] &  & 0.96 \\
+Permuted within option pair & 83.3 & [75.6, 90.9] & &  & 0.85 &  \\
+Permuted within question type & &  & 53.1 & [49.8, 56.7] &  & 0.41 \\
+\bottomrule
+\end{tabular}
+\caption{Questions that compare two unseen conditions on one outcome (\nexTwoTestN{} with test conditions and \nexTwoValN{} with validation conditions, forced choice, chance 50). A neighbour rule answers from the \nexKN{} training conditions nearest to each unseen condition and reads no answer about the unseen condition. The rule marked with an asterisk uses the other cohort answers about the unseen condition itself and is a reference, not a prediction. The rank correlation compares how often a model picks each unseen condition with how often the cohort does. Intervals resample entity clusters. The first row is the condition itself and the others are its neighbours under four notions of nearness. The two last rows are label controls, the first trained on 1,200 permuted answers and the second on 300.}
+\label{tab:extrap}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.30\textwidth}rll@{}}
+\toprule
+Training evidence is about & Primary comparison & runs & difference & supported \\
+\midrule
+Comorbid neighbours of the questioned conditions & own neighbours minus neighbours of other conditions & 21 & +2.08 [$-$1.12, +4.51] & no \\
+All training conditions or eight of them & all minus eight, two-condition questions & 15 & +2.81 [$-$4.83, +10.05] & no \\
+Twenty-four training conditions or all (replication) & 24 minus all, two-condition questions & 24 & +0.04 [$-$3.19, +3.77] & no \\
+ & 24 minus all, all question types & & $-$0.55 [$-$4.15, +1.91] & no \\
+One half of the outcomes & own half minus other half & 30 & +6.34 [+4.72, +9.10] & yes \\
+ & directed minus undirected, own half & & $-$1.42 [$-$5.36, +0.17] & no \\
+ & greedy coverage of all outcomes minus undirected, all question types & & $-$5.94 [$-$12.99, $-$0.51] & no \\
+\bottomrule
+\end{tabular}
+\caption{Four pre-registered experiments on what the training evidence should be about. Every run trains the base model on \nexBudgetN{} cohort answers with matched numbers per question type and is scored on validation entities by forced choice. Differences are in points with intervals that resample entity clusters and training seeds.}
+\label{tab:extrap-int}
+\end{table*}

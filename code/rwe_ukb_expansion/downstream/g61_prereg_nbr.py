@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Pre-registration of the comorbid-neighbour training experiment (2026-12-14). Written BEFORE any run of it exists: the script refuses to write when a file
+out/gn_*, train/gn_* or runs/gn_* exists. Usage: python g61_prereg_nbr.py -> out/g_nbr_prereg.json (written once; a second call only verifies the hashes)"""
+import json, os, sys, glob, hashlib, datetime
+H = os.path.dirname(os.path.abspath(__file__)) + "/"; F = H + "out/g_nbr_prereg.json"
+sha = lambda p: hashlib.sha256(open(p if p.startswith("/") else H + p, "rb").read()).hexdigest()
+FILES = ["g60_nbr_run.py", "g62_nbr_report.py", "g41_entity_exposure.py", "g42_neighbour_rule.py", "out/g_entity_exposure.json", "out/g_neighbour_rule.json", "d10_eval.py", "evalguard.py", "suite_gpool.json", "suite_gconf.json",
+         "out/g_types.json", "out/g_conf_types.json", "/path/to/workspace/CVD_ModelBased/discovery/out/rl/table2.json"]
+P = dict(
+    written=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+    motivation="Question 2026-12-14: does training on a disease carry over to questions about similar diseases, for example through comorbidity, and can that link steer the training?",
+    development_evidence="Test entities only. (a) g42_neighbour_rule.py: on 2,595 two-entity questions about conditions never trained on, a rule that copies from the five training conditions most comorbid with each asked condition (comorbidity read from the training conditions' rows only) scores 82.9 [75.0, 89.3]; placebo neighbours 46.2; a rule that ignores the entities 50. Untrained 7B 70.5; after 1,200 answers 80.8, with the gain where the rule is right (+12.7 [2.9, 24.8]) and none where it is wrong (-0.9 [-9.3, 14.5]); agreement with the rule 64.4 -> 75.1. (b) g41_entity_exposure.py: a same-target training answer in which a comorbid neighbour wins or loses moves the two-entity answer by +1.4 [1.1, 1.8] points per doubling when it supports the cohort answer and -1.7 [-2.1, -1.2] when it contradicts it; placebo neighbours -0.1 / +0.3. No such difference for one-entity two-target questions.",
+    setting="600 pool answers, the same number for every question type, one training of 600 steps from the base model (batch 32, lr 1e-4), scored on the confirmatory test (suite_gconf.json, validation entities). Arms differ only in which training conditions the answers of condition-type questions are about (19 of 27 types); answers of drug and variant types are the same draw in every arm.",
+    arms=dict(BAL="uniform draw inside every type", NEAR="answers about the exclusive comorbid neighbours of one half of the validation conditions (three independent hash splits, two halves each); fills from conditions that are nobody's neighbour"),
+    grid=dict(runs=["BAL", "NEAR1A", "NEAR1B", "NEAR2A", "NEAR2B", "NEAR3A", "NEAR3B"], seeds=[5, 6, 7], evaluations=21,
+              rule="Every run x seed is run with g60_nbr_run.py. No arm, split, seed or setting is added, dropped or changed after this file is written. A crashed or stopped run is repeated with the same arguments. Nothing is reported until all 21 evaluations exist (g62_nbr_report.py refuses before)."),
+    primary="S = NEAR(split, half) minus NEAR(split, other half) on directional validation questions whose entities are all conditions of (split, half), macro over scored types with at least 10 such questions, mean over the six (split, half). Supported only with two-sided bootstrap p < 0.05 (2,000 draws; validation clusters and training seeds resampled) and a positive point estimate.",
+    expectation="The development map predicts less than one point for S at this budget, because each same-target answer about a neighbour moves an answer by little and most of the training gain arrives with the first few hundred answers whatever diseases they are about. A smoke run of the report on unrelated evaluations gave an interval of about +-2.6 points for S, so this experiment can show an effect of three points or more and otherwise bounds it. By operator the map predicts col and sgn positive and row zero.",
+    secondary=["own minus BAL and other minus BAL on the same questions", "S by operator", "NEAR minus BAL on all questions (cost of restricting the diseases)"],
+    known_limits="(1) Fourth pre-registered use of the validation entities; none of their answers or outputs entered this design; the comorbidity of a validation condition is read from training conditions' rows. (2) Directions are arbitrary halves of the validation conditions, so the two neighbour sets are not disease areas. (3) Three seeds per arm. (4) Exclusive neighbour sets differ in size across halves (9 to 24 conditions).",
+    hashes={f: None for f in FILES})
+if os.path.exists(F):
+    old = json.load(open(F)); bad = [f for f, h in old["hashes"].items() if sha(f) != h]; print("pre-registration of", old["written"], "| files changed since:", bad or "none"); sys.exit(1 if bad else 0)
+exist = glob.glob(H + "out/gn_*") + glob.glob(H + "train/gn_*") + glob.glob(H + "runs/gn_*")
+if exist: print("REFUSED: outputs of the experiment already exist:", exist[:4]); sys.exit(2)
+P["hashes"] = {f: sha(f) for f in FILES}; json.dump(P, open(F, "w"), indent=1); os.chmod(F, 0o444); print("written", F, P["written"])

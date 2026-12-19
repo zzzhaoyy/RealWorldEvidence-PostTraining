@@ -1,0 +1,33 @@
+\section{Introduction}
+\label{sec:intro}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pt2_motivation.pdf}
+\caption{Decisions need answers for a named group of people. Three UK Biobank test questions ask in which of two groups an effect is stronger. They bear on whether lowering Lp(a) should help people with diabetes as much as others, on which patients with angina add most events to a trial, and on whether HDL cholesterol signals coronary disease equally with and without obesity. Tags are the closed-book answers of three untrained open models and two frontier models, red when wrong. Marks are the effect inside each group with 95\% intervals, as odds ratio (OR), rate ratio (RR) or hazard ratio per SD (HR). All of Us lacks the first contrast and agrees on the other two. The bottom row places the five models on all such questions (Appendix~\ref{app:examples}).}
+\label{fig:motivation}
+\end{figure*}
+A drug target is validated for the patients the drug will treat, a trial is sized for the people it enrols, and a marker is read in the patient at hand.
+Each decision needs to know what holds in a particular group of people, and whether it differs from what holds in others (Figure~\ref{fig:motivation}).
+Population cohorts such as UK Biobank \citep{sudlow2015ukb,bycroft2018ukb} record this. There, a variant in LPA raises the odds of a heart attack by the same factor with and without diabetes, and angina raises the rate of major cardiovascular events more below the age of 60 than above it.
+
+Two things stand between this evidence and a language model.
+The records are individual-level and access-controlled, so our workflow keeps them outside model prompts and training sets.
+And a model that has only read the literature answers from priors that do not follow the group.
+On the \nmotCtxN{} UK Biobank questions of this kind, three open models pick the group at higher baseline risk and score \nmotCtxAccSeven{} to \nmotCtxAccFourteen\%. Claude Sonnet~5.5 and Haiku~5.5 score \nmotCtxAccSonnet{} and \nmotCtxAccHaiku\%, close to the \nmotCtxFixed\% of one fixed answer, because they name a group on \nmotCtxNamesGroupSonnet{} and \nmotCtxNamesGroupHaiku\% of the questions where the cohort shows no clear difference.
+
+Recent work gives a model tools and lets it query the data at inference time \citep{rwebench,huang2025biomni}.
+We test the complementary hypothesis, that what a cohort shows can be \emph{distilled} into the model so that it answers closed-book.
+The hypothesis makes three predictions that can fail. Accuracy should rise on entities and cohorts withheld from training. The rise should need the true answers. And a prior that contradicts the cohort should be overturned.
+
+Our pipeline (Figure~\ref{fig:overview}, details in Appendix Figure~\ref{fig:pipeline}) uses the individual-level data once. Gated estimators release one estimate and standard error per effect in each of three disjoint regions of the cohort, and an effect becomes an answer only when the two held-out regions agree.
+Entities are split before any question is written. \emph{Evidence post-training} teaches the table in five question designs, with reinforcement learning (RL) as an add-on, and testing is closed-book.
+
+\paragraph{Findings.}
+(1) \emph{Accuracy rises on what training never saw.}
+On group questions about entities never trained on, three-option accuracy rises from \nrvEmBaseSevenThree{} to \nrvEmEmThree\% (Section~\ref{sec:res-group}).
+Asked the same question in two groups of people, it gets both answers right more often than Claude Sonnet~5.5 at an equal mix of pairs whose answers differ and agree (\ncxTrueBal{} against \ncxSonnetBal), though not at the cohort's own mix.
+Forced choice between two withheld UK Biobank entities rises from \nfcBaseSevenUkbX{} to \nfcSftSevenUkbX{} (chance 50), All of Us accuracy on diseases and drugs never trained on from \naouBasePick{} to \naouAouPick{} (best entity-blind rule \naouRefPickBest), and pair-balanced accuracy on public FinnGen data, which no model trains on, from \ncohBaseFinP{} to \ncohUkbmimicFinP.
+(2) \emph{The rise needs true answers, and not always the entity's own.}
+Shuffled answers leave group questions at chance. Answers permuted across entities teach them as well as true answers, so what is learned there is a regularity of the cohort that holds across entities. On comparisons, \nlcDiffGxWgxUkbX{} points of pair-balanced accuracy need the true pairing of entity and answer.
+(3) \emph{A prior shared across entities is overturned, and a wrong belief about one entity only by evidence about that entity} (\nrvXvTwoPwInRef{} $\rightarrow$ \nrvXvTwoPwInTrue, \nrvXvTwoPwInMatched{} with permuted answers, Section~\ref{sec:res-prior}).
+(4) \emph{Family coverage helps, and volume helps with diminishing returns} (Section~\ref{sec:res-variety}).

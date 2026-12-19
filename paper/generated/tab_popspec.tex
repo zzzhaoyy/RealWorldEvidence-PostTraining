@@ -1,0 +1,20 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{AoU none} & \multicolumn{2}{c}{UKB none} & \multicolumn{2}{c}{opposite} & \multicolumn{2}{c}{agree} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+7B model ($n$) & \multicolumn{2}{c}{284} & \multicolumn{2}{c}{69} & \multicolumn{2}{c}{45} & \multicolumn{2}{c}{1,866} \\
+ & UKB & AoU & UKB & AoU & UKB & AoU & \multicolumn{2}{c}{right} \\
+\midrule
+untrained & 45.1 & 6.3 & 10.1 & 59.4 & 42.2 & 57.8 & \multicolumn{2}{c}{48.8} \\
+main model (UKB+MIMIC) & 45.1 & 28.5 & 60.9 & 23.9 & 66.7 & 26.7 & \multicolumn{2}{c}{71.2} \\
+shared, UKB answers & 63.9 & 22.4 & 58.0 & 30.4 & 63.3 & 27.8 & \multicolumn{2}{c}{81.7} \\
+shared, AoU answers & 31.5 & 51.2 & 59.4 & 35.5 & 32.2 & 40.0 & \multicolumn{2}{c}{76.1} \\
+shared, UKB shuffled & 48.4 & 17.1 & 61.6 & 21.7 & 40.0 & 60.0 & \multicolumn{2}{c}{58.0} \\
+shared, AoU shuffled & 26.9 & 45.6 & 66.7 & 19.6 & 48.9 & 35.6 & \multicolumn{2}{c}{48.5} \\
+\bottomrule
+\end{tabular}
+\caption{Shared test questions, with unseen entities and identical text in both cohorts. Cells give the share of answers equal to the UK Biobank (UKB) and to the All of Us (AoU) verdict, by how the verdicts differ. Under ``AoU none'', AoU finds no clear difference and UKB a direction. ``Shared'' models are trained on the \npsTrainN{} shared training questions, with \npsUkbSeeds{} seeds for true answers and \npsUkbShfSeeds{} for shuffled answers. Intervals in the text come from a bootstrap over \npsClusters{} entity clusters.}
+\label{tab:popspec}
+\end{table*}

@@ -1,0 +1,14 @@
+% written by scripts/pt2_aou_figures.py from aou_v5x/out_v2/paper_aou.json, do not edit
+\begin{tabular}{@{}l*{2}{w{c}{20.5pt}}*{6}{c}@{\kern4pt}}
+\toprule
+ & \multicolumn{2}{c}{All of Us} & \multicolumn{2}{c}{UK Biobank} & \multicolumn{2}{c}{MIMIC-IV} & \multicolumn{2}{c}{FinnGen} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Trained on & pick & pair & 2 targ. & 2 ent. & 2 targ. & 2 ent. & prior & outc. \\
+\midrule
+None & 57.8 & 73.2 & 59.9 & 60.6 & 69.0 & 64.0 & 60.2 & 70.7 \\ \midrule
+UKB+MIMIC & 60.0\zsame & 75.9\zup & \textit{74.5}\zup & \textit{78.9}\zup & \textit{82.8}\zup & \textit{88.1}\zup & 76.5\zup & 77.0\zup \\
+AoU only & \textit{91.1}\zup & \textit{95.9}\zup & 64.4\zsame & 66.3\zsame & 75.0\zsame & 72.8\zsame & 66.9\zup & 77.1\zup \\
+MIMIC+AoU & \textit{91.4}\zup & \textit{95.2}\zup & 77.5\zup & 78.6\zup & \textit{84.8}\zup & \textit{87.2}\zup & 76.2\zup & 78.0\zup \\
+All three & \textit{91.8}\zup & \textit{95.7}\zup & \textit{79.6}\zup & \textit{78.9}\zup & \textit{84.0}\zup & \textit{86.8}\zup & 77.6\zup & 77.8\zup \\
+\bottomrule
+\end{tabular}

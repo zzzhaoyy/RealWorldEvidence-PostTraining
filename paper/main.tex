@@ -1,0 +1,86 @@
+% Post-training on Real-World Evidence (v2, 2026-12-02) — ACL 2027 submission draft (ARR January 2027 cycle, deadline 4 Jan 2027 AoE).
+% Long paper: 8 pages of content; Limitations (required) and Ethical considerations do not count; references and appendices unlimited.
+% Build: ./build.sh     Numbers: generated/numbers.tex (scripts/pt2_numbers.py)   Figures: figures/pt2_*.pdf (scripts/pt2_figures.py)   References: scripts/fetch_pt2_refs.py
+% No number in the text is typed by hand: every result is a \n<key> macro.
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\IfFileExists{inconsolata.sty}{\usepackage{inconsolata}}{}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xspace}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{colortbl}
+
+\input{generated/numbers}
+\input{generated/numbers_rev}
+\input{generated/numbers_popspec}
+\input{generated/numbers_audit}
+\input{generated/numbers_motivation}
+\input{generated/numbers_acq}
+\input{generated/numbers_scale}
+\input{generated/numbers_peg}
+\input{generated/numbers_bench}
+\input{generated/numbers_context}
+\input{generated/numbers_ctxcurve}
+\input{generated/numbers_extrap}
+
+% ---- result marks of the tables (the figures use the same colours). Green and red mark the SIGN of a difference whose 95% interval excludes zero and always
+% come with an arrow head; a difference whose interval includes zero is grey; a difference without an interval stays black (\best at most).
+%   \up{+15.5}  green bold with an up arrow head      \dn{$-$3.2}  red bold with a down arrow head      \same{+0.4}  grey, interval includes zero
+%   \best{86.4} bold (best of a column / the method's own row)          \rf{..}  grey text of a reference row (rule, chance, untrained)
+%   \ours       at the start of a table row: light blue shade for rows of the post-trained model
+%   \upm \dnm \samem   the marks alone;   \zup \zdn \zsame   the same marks with zero width, to hang after a number without moving the column
+% generated/deltas.tex (scripts/pt2_style.py) gives, for every difference K that has an interval, \n<K>Sg (= \up / \dn / \same of the value) and \n<K>Mk (= \zup / \zdn / \zsame).
+\definecolor{rwegreen}{HTML}{2E8B57}
+\definecolor{rwered}{HTML}{B5433A}
+\definecolor{rwegrey}{HTML}{6B7783}
+\definecolor{rweours}{HTML}{E7F0FB}
+\newcommand{\upm}{{\color{rwegreen}\raisebox{0.18ex}{\scalebox{0.62}{$\blacktriangle$}}}}
+\newcommand{\dnm}{{\color{rwered}\raisebox{0.18ex}{\scalebox{0.62}{$\blacktriangledown$}}}}
+\newcommand{\samem}{{\color{rwegrey}\raisebox{0.18ex}{\scalebox{0.62}{$\circ$}}}}
+\newcommand{\up}[1]{{\upm\kern0.8pt{\color{rwegreen}\textbf{#1}}}}
+\newcommand{\dn}[1]{{\dnm\kern0.8pt{\color{rwered}\textbf{#1}}}}
+\newcommand{\same}[1]{{\color{rwegrey}#1}}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\rf}[1]{{\color{rwegrey}#1}}
+\newcommand{\ours}{\rowcolor{rweours}}
+\newcommand{\zup}{\rlap{\kern1pt\upm}}
+\newcommand{\zdn}{\rlap{\kern1pt\dnm}}
+\newcommand{\zsame}{\rlap{\kern1pt\samem}}
+\input{generated/deltas}
+
+% ---- drafting marks: set \draftmarksfalse before submission and make sure nothing red is left
+\newif\ifdraftmarks \draftmarksfalse
+\ifdraftmarks \newcommand{\todo}[1]{{\color{red}[TODO: #1]}} \else \newcommand{\todo}[1]{} \fi
+\newcommand{\ci}[2]{[#1,\,#2]}
+\newcommand{\efam}[1]{\textsc{#1}}
+
+\title{From Priors to Evidence:\\ Post-Training Language Models on Real-World Patient Records}
+\author{Anonymous ACL submission}
+
+\begin{document}
+\maketitle
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/setting}
+\input{sections/method}
+\input{sections/setup}
+\input{sections/results}
+\input{sections/discussion}
+\clearpage
+\input{sections/limitations}
+\input{sections/ethics}
+\bibliography{references}
+\appendix
+\input{sections/appendix}
+\end{document}

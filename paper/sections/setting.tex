@@ -1,0 +1,31 @@
+\section{Evidence and Answers}
+\label{sec:setting}
+\paragraph{Cohorts.}
+The UK Biobank extract holds \ncountUkbN{} participants from \ncountCentresN{} assessment centres, grouped by centre into three \emph{regions}. H1 (\ncountCentresHoneN{} centres, \ncountRegionHoneN{} people) and H2 (\ncountCentresHtwoN, \ncountRegionHtwoN) are held out, and the third (\ncountCentresDN, \ncountRegionDN) is not used here.
+The MIMIC-IV extract contains diagnosis events, sex and death, with three disjoint patient folds in the same roles.
+All of Us (AoU, \citealp{allofus2019}) is analysed inside its secure workbench in two disjoint participant folds, with counts below 21 suppressed before export.
+
+\paragraph{Effect table.}
+An entity is a condition, a drug class or a genetic variant.
+Each cell of the table is one effect of an entity on a \emph{target} (a biomarker, a later diagnosis or death), estimated by a fixed analysis specification.
+Seven families are used in UK Biobank, named by letters for a condition (C), a new diagnosis (D), a biomarker (B), a drug class (R) and a variant (G), where the C of \efam{b2c} is diagnosed after baseline.
+\efam{c2d} is the age- and sex-standardised rate ratio of a new diagnosis among people with a condition at baseline, \efam{c2b} the standardised mean difference of a biomarker (or of its yearly trend in primary care) with and without a condition, \efam{b2c} the hazard ratio of a new diagnosis per SD of a baseline biomarker, \efam{r2b} the change in a primary-care measurement after first prescription of a drug class relative to matched non-starters, and \efam{g2b}, \efam{g2d} and \efam{g2c} per-allele effects of a variant.
+MIMIC-IV contributes comorbidity odds ratios, subsequent-diagnosis rate ratios and one-year mortality risk ratios.
+Analysis code releases each cell as an estimate and a standard error per region, after checks on output type and cell size that are enforced in that code, not by any reader. No individual-level value reaches the question generator or the model.
+
+\paragraph{Answer key.}
+Answers are defined in the held-out regions only.
+A difference $d$ (between two effects, or between an effect and no effect) is \emph{directional} when the inverse-variance pooled estimate over H1 and H2 exceeds a practical margin ($\log 1.2$ for ratios, $0.08$ SD for standardised differences), has $|z|\ge 3.5$, and has the same sign in both regions.
+It is \emph{no clear difference} when $|d| + 1.96\,s$ lies inside the margin, $s$ being the pooled standard error of $d$.
+Everything else is dropped.
+UK Biobank and MIMIC-IV agree on the direction of \ncohortAgree\% of the \ncohortTriplesN{} comparisons that are directional in both.
+
+\paragraph{Entity split.}
+The \ncountEntN{} UK Biobank entities (\ncountEntKindCondN{} conditions, \ncountEntKindDrugN{} drug classes, \ncountEntKindGeneN{} variants) are grouped by a hand-written list of links (variants of one locus, a variant and drugs acting on its gene product, drug classes of one indication, nested conditions) into clusters, and whole clusters are split into \ncountEntTrainN{} training, \ncountEntValN{} validation and \ncountEntTestN{} test entities before any question is written. MIMIC-IV diseases are split \ncountMimEntTrainN{}/\ncountMimEntValN{}/\ncountMimEntTestN{} in the same way.
+A test question involves no training entity in any role.
+``Unseen'' means withheld from post-training, since common disease names were of course present in pretraining.
+
+\paragraph{All of Us questions and an external test.}
+In AoU, each fold releases estimates and standard errors, answers are fixed by the pooled folds (practical margin, $|z|\ge\naouZg$), and the split is by disease or drug group (\naouTrainGroupsN{} training, \naouValGroupsN{} validation and \naouTestGroupsN{} test groups).
+Its \naouQN{} questions pick one of four to eight options, pick one of two, or state a number, about target genetics, subtypes of a condition, its trajectory and drugs, and repurposing in active-comparator new-user designs (Appendix~\ref{app:aou}).
+FinnGen R10 \citep{kurki2023finngen}, used by no model in training, provides comparisons from public hazard ratios between registry endpoints, asking which of two later diagnoses follows a prior one more strongly, and the converse. Its endpoints are not split against the training entities, so it tests a new population, not new conditions.

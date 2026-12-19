@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llllrrrrrr@{}}
+\toprule
+ & & & & \multicolumn{2}{c}{Train} & \multicolumn{4}{c}{Test} \\ \cmidrule(lr){5-6}\cmidrule(l){7-10}
+Cohort & Exposure & Outcome & Measure & row & col. & row & col. & target & pair \\
+\midrule
+UKB & condition & incident condition & std. rate ratio & 109 & 694 & 736 & 1,905 & 563 & 101 \\
+UKB & condition & biomarker (level, trend) & std. mean difference & 738 & 384 & 602 & 652 & 479 & 64 \\
+UKB & biomarker & incident condition & hazard ratio per SD & 1,152 & 365 & 629 & 602 & 133 & 9 \\
+UKB & drug class & biomarker change & diff. vs matched non-starters & 185 & 446 & 89 & 198 & 54 & 14 \\
+UKB & variant & biomarker & per-allele difference & 202 & 194 & 151 & 91 & 18 & 10 \\
+UKB & variant & incident condition & per-allele hazard ratio & 32 & 85 & 240 & 129 & 92 & 25 \\
+UKB & variant & prevalent condition & per-allele odds ratio & 70 & 96 & 256 & 423 & 80 & 23 \\
+MIMIC & condition & co-recorded condition & std. odds ratio & 1,442 & 0 & 2,120 & 0 & 1,355 & 742 \\
+MIMIC & condition & subsequent condition & std. rate ratio & 1,183 & 1,818 & 1,701 & 2,518 & 1,194 & 480 \\
+MIMIC & condition & one-year death & risk ratio & 0 & 397 & 0 & 500 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Rule-defined question types of the comparison bank. Each row is a cell type, defined by exposure kind, outcome kind and effect measure as read from the specification of the effect table. The columns row and col.\ give the operator, which is two targets for one entity or two entities for one target. The column target counts test row questions with a directional answer that the target rule built from training entities answers correctly, and the column pair counts those it does not. Only pair questions require knowledge of the specific pair of entity and target, and the rule ties on 2 further UK Biobank test questions. Counts cover all test questions, while the MIMIC-IV results use a scored subset.}
+\label{tab:typing}
+\end{table*}

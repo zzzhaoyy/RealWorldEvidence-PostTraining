@@ -1,0 +1,29 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Patterns} & \multicolumn{3}{c}{Unseen entity} & \multicolumn{2}{c}{Three answers} \\ \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-9}
+Training questions and target & all types & weak & other & disease & drug & gene & accuracy & NLL \\
+\midrule
+Untrained & 57.9 & 59.5 & 54.7 & 57.5 & 57.4 & 60.4 & 38.0 & 4.85 \\
+Perplexity shares, permuted & 51.8 & 54.4 & 51.3 & 50.9 & 57.0 & 51.2 & 56.4 & 0.93 \\\addlinespace
+Pool, letter & 83.9 & 86.8 & 89.2 & 85.8 & 86.5 & 71.8 & 76.1 & 1.04 \\
+Table, letter & 84.3 & 83.6 & 89.1 & 86.4 & 83.9 & 74.3 & 75.4 & 1.23 \\
+Table, belief & 86.4 & 88.9 & 90.4 & 88.0 & 88.8 & 76.2 & 76.7 & 0.94 \\
+Perplexity shares, letter & 83.6 & 85.3 & 88.2 & 84.9 & 84.3 & 77.0 & 74.8 & 1.18 \\
+Perplexity shares, belief & 85.7 & 87.7 & 89.6 & 87.0 & 86.8 & 78.6 & 75.5 & 0.94 \\\addlinespace
+Whole pool, letter & 86.2 & 87.8 & 92.2 & 88.5 & 88.0 & 73.7 & 77.2 & 0.88 \\
+Full size, shares, belief & 87.5 & 88.1 & 91.1 & 88.8 & 85.6 & 83.2 & 72.8 & 0.81 \\
+\midrule
+Both changes minus pool & +1.9 & +0.9 & +0.5 & +1.1 & +0.3 & +6.8 & $-$0.6 & $-$0.10 \\
+ & {\scriptsize [$-$0.9, +3.7]} & {\scriptsize [$-$3.7, +4.0]} & {\scriptsize [$-$0.9, +1.5]} & {\scriptsize [$-$1.4, +3.0]} & {\scriptsize [$-$4.2, +7.0]} & {\scriptsize [$-$4.2, +15.8]} & {\scriptsize [$-$2.2, +1.7]} & {\scriptsize [$-$0.20, $-$0.03]} \\
+Perplexity minus equal shares & $-$0.6 & +0.2 & $-$0.8 & $-$1.3 & $-$0.8 & +2.6 & $-$0.9 & $-$0.02 \\
+ & {\scriptsize [$-$2.7, +1.3]} & {\scriptsize [$-$2.4, +3.5]} & {\scriptsize [$-$1.8, +0.2]} & {\scriptsize [$-$2.6, +0.3]} & {\scriptsize [$-$4.1, +1.1]} & {\scriptsize [$-$8.2, +12.9]} & {\scriptsize [$-$1.8, +0.1]} & {\scriptsize [$-$0.11, +0.05]} \\
+Belief minus letter & +2.1 & +3.9 & +1.4 & +1.8 & +3.7 & +1.8 & +1.0 & $-$0.27 \\
+ & {\scriptsize [+0.5, +3.3]} & {\scriptsize [+1.3, +6.5]} & {\scriptsize [+0.4, +2.2]} & {\scriptsize [+0.5, +2.9]} & {\scriptsize [$-$0.1, +6.8]} & {\scriptsize [$-$6.3, +8.1]} & {\scriptsize [$-$0.4, +2.5]} & {\scriptsize [$-$0.34, $-$0.18]} \\
+\bottomrule
+\end{tabular}
+\caption{Writing questions where held-out perplexity is high, and training on the belief of the evidence (Qwen2.5-7B, pre-registered). The first seven rows use \npegSizeN{} questions, \npegStepsN{} steps and \npegSeedsN{} seeds, with 2 seeds for the permuted control. The last two use \npegFullN{} questions, \npegFullStepsN{} steps and \npegFullSeedsN{} seeds. Letter is the answer letter of the rule and belief the belief of the evidence. Scores are forced choice between the two directions on \npegTestN{} questions about validation and test entities, averaged over question types, next to three-option accuracy and the negative log likelihood of the verified answer. Weak patterns are the \npegWeakN{} of \npegEligN{} with the highest held-out perplexity. The primary comparisons are the first difference on all types, the second on weak patterns and the third on all types, and none is supported after Holm correction. Intervals resample entity clusters and seeds.}
+\label{tab:peg}
+\end{table*}
